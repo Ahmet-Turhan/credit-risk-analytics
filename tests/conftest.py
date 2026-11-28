@@ -3,6 +3,7 @@ import os
 
 os.environ["CRA_DATABASE"] = "CreditRiskDW_test"
 os.environ["CRA_TRIGGER"] = "pytest"
+os.environ["CRA_MAIL_DISABLED"] = "1"     # testler asla gerçek mail göndermez
 
 import json
 from pathlib import Path

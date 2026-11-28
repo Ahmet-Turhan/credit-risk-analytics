@@ -3,7 +3,7 @@
   python -m src.pipeline run            inbox'taki dosyaları işler
   python -m src.pipeline status         son yüklemeler
   python -m src.pipeline build-analytics fact'e aktarılmamış yüklemeleri işler
-  python -m src.pipeline notify-test    test uyarısı (Faz 7'ye kadar sadece log)
+  python -m src.pipeline notify-test    izinli adrese GERÇEK test maili (Mail B)
 """
 from __future__ import annotations
 

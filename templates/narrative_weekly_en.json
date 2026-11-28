@@ -1,0 +1,34 @@
+{
+ "_comment": "Haftalık sabit şablon (Mail B). Sayı YOK: sadece {fact_id}. {lastm.X} → son ayın month.YYYY_MM.X olgusu.",
+ "lang": "en",
+ "sections": {
+  "summary": [
+   "Weekly automated summary. Across {kpi.months} months ({kpi.first_month} to {kpi.last_month}) the portfolio received {kpi.applications} applications with a default rate of {kpi.default_rate}.",
+   "Latest month {kpi.last_month}: {lastm.applications} applications, default rate {lastm.default_rate}, revolving share {lastm.revolving_share}.",
+   "Data pipeline: {pipeline.runs} runs, {pipeline.failed_runs} failed, {pipeline.warning_runs} with warnings, {pipeline.rows_quarantined} quarantined rows, {pipeline.dq_failed} failed data quality checks.",
+   "This is a fixed-template report: it restates the current figures and does not interpret new movements. Interpretation is in the monthly review."
+  ],
+  "kpi": [
+   "Default rate {kpi.default_rate}: {kpi.defaults} defaults out of {kpi.applications} applications; total credit {kpi.total_credit}."
+  ],
+  "segments": [
+   "Highest-risk segment with at least 1,000 applications: {seg.top1.dimension} = {seg.top1.segment}, default rate {seg.top1.default_rate} (lift {seg.top1.lift})."
+  ],
+  "thresholds": [
+   "Credit-to-goods band {threshold.credit_to_goods.band_label}: default rate {threshold.credit_to_goods.default_rate}, lift {threshold.credit_to_goods.lift}."
+  ],
+  "products": [
+   "Product comparison is shown in the table below."
+  ],
+  "anomalies": [
+   "Months flagged by the anomaly check (|z| above 3 against the previous 6 unflagged months) are listed below. Root-cause analysis is part of the monthly review."
+  ],
+  "whatif": [
+   "Policy scenario (credit-to-goods above 1.25 rejected): approval rate {whatif.ctg125.approval_rate}, default rate {whatif.ctg125.baseline_default_rate} → {whatif.ctg125.approved_default_rate}, defaults avoided {whatif.ctg125.share_of_defaults_avoided}."
+  ],
+  "recommendations": [
+   "No new recommendations in the weekly summary; see the latest monthly review."
+  ]
+ },
+ "hypotheses": {}
+}

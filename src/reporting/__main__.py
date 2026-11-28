@@ -4,6 +4,7 @@
   python -m src.reporting build --pptx --docx [--pdf] [--lang tr]
                                                         son run'ın facts.json + narrative.json → reports/<run_id>/
   python -m src.reporting verify <dosya>                xlsx/pptx/docx'i son facts.json ile doğrular
+  python -m src.reporting weekly [--no-send]           haftalık sabit şablonlu özet (xlsx + PDF) → Mail B
   python -m src.reporting lint                          son run'ın narrative.json'unu kontrol eder (elle sayı, bilinmeyen olgu)
 """
 import sys
@@ -20,6 +21,11 @@ def main() -> int:
         p = facts.collect()
         d = facts.load(p)
         print(f"facts.json: {p} · {len(d['facts'])} olgu · {len(d['tables'])} tablo · dönem {d['period']}")
+        return 0
+    if cmd == "weekly":
+        from .weekly import build as weekly
+        for p in weekly(send="--no-send" not in args):
+            print("Haftalık:", p)
         return 0
     if cmd in ("build", "lint"):
         fpath = facts.latest_facts()
