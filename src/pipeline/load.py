@@ -19,11 +19,14 @@ from . import files, notify
 
 log = get_logger()
 
-# Faz 4'te eklenecek yordamlar: varsa çalışır, yoksa atlanır
-OPTIONAL_STEPS = [
-    ("analytics.usp_refresh_dimensions", "EXEC analytics.usp_refresh_dimensions"),
-    ("analytics.usp_build_fact", "EXEC analytics.usp_build_fact @load_id = ?"),
-]
+def run_analytics_steps(cur: pyodbc.Cursor, load_id: int) -> int:
+    """Analitik katman (Faz 4): boyutlar → bantlar (bir kez) → fact. Fact satır sayısını döndürür."""
+    cfg = settings()["pipeline"]
+    hs, he = cfg["history_period"]
+    cur.execute("EXEC analytics.usp_refresh_dimensions")
+    cur.execute("EXEC analytics.usp_build_ratio_bands @history_start = ?, @history_end = ?, @min_rows = ?",
+                hs, he, cfg["history_min_rows"])
+    return cur.execute("EXEC analytics.usp_build_fact @load_id = ?", load_id).fetchone()[0]
 
 
 class LoadFailed(Exception):
@@ -66,7 +69,7 @@ def _finish_run(ops: pyodbc.Cursor, r: Result, step: str | None = None) -> None:
         ops.execute("""
             UPDATE l SET default_rate_loaded = s.dr, total_credit_loaded = s.tc
             FROM ops.etl_run_log AS l
-            CROSS APPLY (SELECT CAST(AVG(CAST(target AS DECIMAL(9,6))) AS DECIMAL(9,6)) AS dr,
+            CROSS APPLY (SELECT CAST(SUM(CAST(target AS INT)) * 1.0 / COUNT(*) AS DECIMAL(9,6)) AS dr,   -- yuvarlar (AVG decimal keser)
                                 SUM(amt_credit) AS tc
                          FROM clean.application WHERE load_id = ?) AS s
             WHERE l.run_id = ?""", r.load_id, r.run_id)
@@ -159,10 +162,8 @@ def process_file(path: Path) -> Result:
                 raise LoadFailed(step, f"Karantina oranı {q_rate:.2%} > {cfg['max_quarantine_rate']:.0%} "
                                        f"({_quarantine_summary(cur, r.load_id)})")
 
-            for proc, sql in OPTIONAL_STEPS:
-                if scalar(cur, "SELECT OBJECT_ID(?)", proc):
-                    step = proc
-                    cur.execute(sql, r.load_id) if "?" in sql else cur.execute(sql)
+            step = "analytics"
+            run_analytics_steps(cur, r.load_id)
 
             step = "dq_checks"
             cur.execute("EXEC ops.usp_run_dq_checks @run_id = ?, @load_id = ?, @max_quarantine_rate = ?, "

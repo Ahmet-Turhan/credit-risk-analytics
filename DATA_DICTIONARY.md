@@ -1,0 +1,200 @@
+# Data Dictionary – v1
+
+Semantic layer for Power BI (`analytics.vw_pbi_*`). Every view column is listed here; `tests/test_data_dictionary.py` fails if a column is missing.
+Source data: Kaggle Home Credit `application_train` + simulated `application_date` (see `docs/simulation.md`).
+
+## 1. Metrics (single source of truth: SQL; Power BI uses `DIVIDE(SUM, SUM)`)
+| Metric | Formula | Notes |
+|---|---|---|
+| `applications` | `COUNT(*)` of fact rows | 1 row = 1 application |
+| `defaults` | `SUM(is_default)` | `TARGET = 1` in source |
+| `default_rate` | `defaults / applications` | Main KPI. **Never average rates**; always ratio of sums. |
+| `lift` | `segment default_rate / overall default_rate` | 1.5 = 50% riskier than average. Groups < 1,000 applications are flagged "small sample". |
+| `credit_to_income` | `amt_credit / amt_income_total` | DECIMAL(10,4) |
+| `annuity_to_income` | `amt_annuity / amt_income_total` | Annuity period not documented in source → stated as assumption in reports. |
+| `credit_to_goods` | `amt_credit / amt_goods_price` | > 1 = loan exceeds goods price (D-023). Empty for revolving loans (no goods price). |
+| `age_years` | `-days_birth / 365.25` | |
+| `employment_years` | `-days_employed / 365.25` | `365243` (pensioner/unknown) → NULL + `is_employment_unknown = 1` |
+| Threshold | first fixed band where `lift ≥ 1.25` | D-007 |
+| Anomaly z-score | `(p_month − p_ref) / sqrt(p_ref(1−p_ref)/n_month)`, ref = previous 6 months pooled | Binomial standard error (D-026); `|z| > 2` → warning |
+
+**Rules:** missing / `XNA` categories → `Unknown` (key 0). Gender and family status are descriptive only and never used in recommendations (D-019).
+
+## 2. Ratio bands (`analytics.ref_ratio_band`, fixed – D-020, D-025)
+| Ratio | Method | Interval |
+|---|---|---|
+| `credit_to_income`, `annuity_to_income` | 10 deciles (NTILE) from the history period 2024-12…2025-11, computed **once** | `[lower, upper)`; band 1 has no lower, band 10 no upper bound |
+| `credit_to_goods` | Fixed business bands: ≤1.00 · 1.00–1.10 · 1.10–1.20 · 1.20–1.25 · >1.25 | Right-closed `(lower, upper]` (stored as `+0.0001` because ratios have 4 decimals) |
+| all | band 0 = `Unknown` (ratio is empty) | |
+
+## 3. Views
+
+### analytics.vw_pbi_fact_application
+Grain: one application. Relationships: every `*_key` / `*_band` → matching dimension (many-to-one, single direction).
+| Column | Description |
+|---|---|
+| `sk_id_curr` | Application ID (source key) |
+| `load_id` | Load that delivered the row (`ops.load_file`) |
+| `date_key` | Simulated application date, `yyyymmdd` → `vw_pbi_dim_date` |
+| `contract_type_key` | → `vw_pbi_dim_contract_type` |
+| `income_type_key` | → `vw_pbi_dim_income_type` |
+| `education_key` | → `vw_pbi_dim_education` |
+| `family_status_key` | → `vw_pbi_dim_family_status` (descriptive only) |
+| `occupation_key` | → `vw_pbi_dim_occupation` |
+| `gender_key` | → `vw_pbi_dim_gender` (descriptive only) |
+| `region_rating_key` | Region rating of client (1–3) → `vw_pbi_dim_region_rating` |
+| `age_band_key` | → `vw_pbi_dim_age_band` |
+| `credit_to_income_band` | → `vw_pbi_band_credit_to_income` |
+| `annuity_to_income_band` | → `vw_pbi_band_annuity_to_income` |
+| `credit_to_goods_band` | → `vw_pbi_band_credit_to_goods` |
+| `is_default` | 1 = client had payment difficulties (`TARGET`) |
+| `amt_income_total` | Client income |
+| `amt_credit` | Credit amount |
+| `amt_annuity` | Loan annuity (can be empty) |
+| `amt_goods_price` | Price of goods financed (empty for revolving loans) |
+| `credit_to_income` | Ratio, see §1 |
+| `annuity_to_income` | Ratio, see §1 |
+| `credit_to_goods` | Ratio, see §1 |
+| `age_years` | Age at application, 1 decimal |
+| `employment_years` | Years employed, 1 decimal; empty if unknown |
+| `is_employment_unknown` | 1 = `days_employed` was 365243 or empty |
+| `is_outlier_income` | 1 = income > 1,000,000 (warning flag, row kept) |
+| `ext_source_1` | External score 1 (0–1, often empty) |
+| `ext_source_2` | External score 2 (0–1) |
+| `ext_source_3` | External score 3 (0–1, often empty) |
+| `cnt_children` | Number of children |
+| `flag_own_car` | 1 = owns a car |
+| `flag_own_realty` | 1 = owns real estate |
+
+### analytics.vw_pbi_dim_date
+Mark as date table in Power BI. Range 2024-01-01…2027-12-31, no gaps, no Unknown row.
+| Column | Description |
+|---|---|
+| `date_key` | `yyyymmdd` |
+| `date` | Calendar date |
+| `year` | Year |
+| `quarter` | 1–4 |
+| `month` | 1–12 |
+| `month_name` | English month name |
+| `year_month` | `YYYY-MM` (sort/label for monthly charts) |
+| `month_start` | First day of month |
+
+### analytics.vw_pbi_dim_contract_type
+| Column | Description |
+|---|---|
+| `contract_type_key` | Key (0 = Unknown) |
+| `contract_type` | Cash loans / Revolving loans |
+
+### analytics.vw_pbi_dim_income_type
+| Column | Description |
+|---|---|
+| `income_type_key` | Key (0 = Unknown) |
+| `income_type` | Working, Pensioner, … |
+
+### analytics.vw_pbi_dim_education
+| Column | Description |
+|---|---|
+| `education_key` | Key (0 = Unknown) |
+| `education` | Education level |
+| `sort_order` | Logical order (Lower secondary = 1 … Academic degree = 5); use "Sort by column" |
+
+### analytics.vw_pbi_dim_family_status
+| Column | Description |
+|---|---|
+| `family_status_key` | Key (0 = Unknown) |
+| `family_status` | Family status (descriptive only) |
+
+### analytics.vw_pbi_dim_occupation
+| Column | Description |
+|---|---|
+| `occupation_key` | Key (0 = Unknown; ~31% of source is empty) |
+| `occupation` | Occupation type |
+
+### analytics.vw_pbi_dim_gender
+| Column | Description |
+|---|---|
+| `gender_key` | Key (0 = Unknown, incl. source `XNA`) |
+| `gender` | `F` / `M` (descriptive only) |
+
+### analytics.vw_pbi_dim_region_rating
+| Column | Description |
+|---|---|
+| `region_rating_key` | 1–3 (0 = Unknown) |
+| `region_rating` | Label, e.g. "Rating 1" |
+
+### analytics.vw_pbi_dim_age_band
+| Column | Description |
+|---|---|
+| `age_band_key` | Key (0 = Unknown) |
+| `age_band` | 20-29 … 60+ (first band starts at 18, the minimum allowed age) |
+| `min_age` | Inclusive lower age |
+| `max_age` | Exclusive upper age (empty = no limit) |
+| `sort_order` | Display order |
+
+### analytics.vw_pbi_band_credit_to_income
+| Column | Description |
+|---|---|
+| `credit_to_income_band` | Band number (0 = Unknown, 1–10 deciles) |
+| `credit_to_income_label` | e.g. `D03 1.82–2.27` |
+| `lower_bound` | Inclusive lower bound (empty for band 1) |
+| `upper_bound` | Exclusive upper bound (empty for band 10) |
+
+### analytics.vw_pbi_band_annuity_to_income
+| Column | Description |
+|---|---|
+| `annuity_to_income_band` | Band number (0 = Unknown, 1–10 deciles) |
+| `annuity_to_income_label` | e.g. `D05 0.14–0.16` |
+| `lower_bound` | Inclusive lower bound |
+| `upper_bound` | Exclusive upper bound |
+
+### analytics.vw_pbi_band_credit_to_goods
+| Column | Description |
+|---|---|
+| `credit_to_goods_band` | Band number (0 = Unknown, 1–5 fixed) |
+| `credit_to_goods_label` | ≤1.00 · 1.00–1.10 · 1.10–1.20 · 1.20–1.25 · >1.25 |
+| `lower_bound` | Stored lower bound (+0.0001, right-closed bands) |
+| `upper_bound` | Stored upper bound (+0.0001) |
+
+### analytics.vw_pbi_etl_run_log
+One row per pipeline run (Pipeline & Data Quality page).
+| Column | Description |
+|---|---|
+| `run_id` | Run ID |
+| `load_id` | Load created by the run (empty if rejected before loading or skipped) |
+| `file_name` | Input file |
+| `period` | `YYYY-MM` or `history` |
+| `started_at` | Start time |
+| `finished_at` | End time |
+| `duration_sec` | Duration in seconds |
+| `status` | SUCCESS / WARNING / FAILED / SKIPPED / RUNNING |
+| `failed_step` | Step that failed (file_name, file_check, clean, analytics, dq_checks, …) |
+| `rows_in_file` | Data rows in file |
+| `rows_raw` | Rows in raw layer for this load |
+| `rows_clean` | Rows accepted into clean |
+| `rows_quarantined` | Rows rejected by row rules |
+| `default_rate_loaded` | Default rate of accepted rows (computed in SQL) |
+| `total_credit_loaded` | Sum of `amt_credit` of accepted rows |
+| `error_message` | Error / warning text |
+| `triggered_by` | manual / scheduler / pytest |
+| `pipeline_version` | Code version from settings |
+
+### analytics.vw_pbi_dq_check_result
+| Column | Description |
+|---|---|
+| `check_id` | ID |
+| `run_id` | → `vw_pbi_etl_run_log` |
+| `check_name` | reconciliation_raw_clean_quarantine, reconciliation_clean_fact, quarantine_rate, default_rate_zscore |
+| `severity` | CRITICAL / WARNING / INFO |
+| `status` | PASS / WARN / FAIL |
+| `metric_value` | Measured value (difference, rate or z-score) |
+| `threshold` | Threshold used |
+| `detail` | Human-readable detail |
+| `checked_at` | Time of check |
+
+### analytics.vw_pbi_quarantine_summary
+| Column | Description |
+|---|---|
+| `load_id` | Load |
+| `file_name` | Input file |
+| `reason_code` | MISSING_ID, INVALID_ID, DUPLICATE_IN_FILE, DUPLICATE_EXISTING, INVALID_TARGET, INVALID_DATE, INVALID_AMOUNT, INVALID_AGE, INVALID_TYPE |
+| `rows_quarantined` | Rows with this reason |

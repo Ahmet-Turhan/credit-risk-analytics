@@ -2,6 +2,7 @@
   python -m src.pipeline release-next   sıradaki dosyayı pending → inbox
   python -m src.pipeline run            inbox'taki dosyaları işler
   python -m src.pipeline status         son yüklemeler
+  python -m src.pipeline build-analytics fact'e aktarılmamış yüklemeleri işler
   python -m src.pipeline notify-test    test uyarısı (Faz 7'ye kadar sadece log)
 """
 from __future__ import annotations
@@ -62,6 +63,34 @@ def status() -> int:
     return 0
 
 
+def build_analytics() -> int:
+    """Fact'e henüz aktarılmamış başarılı yüklemeleri işler (ör. Faz 4 öncesi yüklenen history).
+    Her yükleme kendi transaction'ında; hata olursa o yükleme için hiçbir şey kalmaz."""
+    from .load import run_analytics_steps
+    with connect() as conn:
+        todo = [r[0] for r in conn.cursor().execute("""
+            SELECT l.load_id FROM ops.load_file l
+            WHERE l.status = 'SUCCESS'
+              AND (SELECT COUNT(*) FROM clean.application c WHERE c.load_id = l.load_id)
+                > (SELECT COUNT(*) FROM analytics.fact_application f WHERE f.load_id = l.load_id)
+            ORDER BY l.load_id""").fetchall()]
+    if not todo:
+        print("Fact güncel: işlenecek yükleme yok.")
+        return 0
+    for load_id in todo:
+        conn = connect(autocommit=False)
+        try:
+            n = run_analytics_steps(conn.cursor(), load_id)
+            conn.commit()
+            print(f"load_id={load_id}: fact satırı={n}")
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+    return 0
+
+
 def notify_test() -> int:
     from .load import Result
     from . import notify
@@ -69,7 +98,8 @@ def notify_test() -> int:
     return 0
 
 
-COMMANDS = {"release-next": release_next, "run": run, "status": status, "notify-test": notify_test}
+COMMANDS = {"release-next": release_next, "run": run, "status": status, "build-analytics": build_analytics,
+            "notify-test": notify_test}
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""

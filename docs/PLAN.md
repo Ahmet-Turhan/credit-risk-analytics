@@ -59,6 +59,8 @@ Kaggle CSV ─► Python (simülasyon + yükleme) ─► SQL Server (raw → cle
 | D-022 | **(Yeni öneri)** Git commit e-postası olarak GitHub'ın gizli "noreply" adresi kullanılır; gerçek e-posta public repoda görünmez. `gh` (GitHub CLI) kurulmaz; repo GitHub web sitesinden oluşturulur. |
 | D-023 | Üçüncü oran `credit_to_goods = amt_credit / amt_goods_price` (fact + `ref_ratio_band`, script 016). Neden: profilde kredi/gelir ve taksit/gelir bantları lift 1,25'e ulaşmıyor (en yüksek 1,14 / 1,10); kredi/mal fiyatı en üst bantta ~1,58. İki eski oran kalır, "zayıf ayırıcı" bulgusu raporlanır. |
 | D-024 | 2026-08 anomalisi: kredi/gelir yerine `credit_to_goods > 1,25` grubunun ağırlığı ×3 (döner kredi 2026-03 ×2). Neden: en üst kredi/gelir bandı ortalamadan **az** temerrüt ediyor; eski senaryo riski artırmazdı. Ayrıntı: docs/simulation.md. |
+| D-025 | `credit_to_goods` bantları sabit iş bantları: ≤1,00 · 1,00–1,10 · 1,10–1,20 · 1,20–1,25 · >1,25 (sağdan kapalı). Neden: başvuruların ~%35'i tam 1,00 → dilim (decile) sınırları çakışıyor. Kredi/gelir ve taksit/gelir 10 dilim kalır. |
+| D-026 | Anomali ve DQ z-skoru binom standart hatasıyla: `(p − p_ref) / sqrt(p_ref(1−p_ref)/n)`, referans önceki 6 ay birleşik. Neden: 6 aylık örneklem std'si gürültüde |z|≈3 sahte alarm üretti. |
 
 ---
 

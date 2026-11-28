@@ -1,8 +1,8 @@
 # PROGRESS – Credit Risk Analytics
 
 ## Şu an
-- Aktif faz: 4 – Analitik katman
-- Sıradaki adım: sql/009 (usp_refresh_dimensions, usp_build_ratio_bands, usp_build_fact) + bantlama yöntemi kararı (credit_to_goods) + 012 Power BI view'ları + DATA_DICTIONARY.md
+- Aktif faz: 5 – Power BI
+- Sıradaki adım: templates/theme.json (Navy & Amber) → PBIP (önizleme ayarı kontrolü) → model + ölçüler → 5 (+1) sayfa
 - Son güncelleme: 2026-11-28
 
 ## Fazlar
@@ -11,7 +11,7 @@
 - [x] 1 – Veritabanı temeli
 - [x] 2 – Veri profili + simülasyon
 - [x] 3 – Yükleme hattı
-- [ ] 4 – Analitik katman
+- [x] 4 – Analitik katman
 - [ ] 5 – Power BI
 - [ ] 6 – AI katmanı + Excel
 - [ ] 7 – Otomasyon + Mail B
@@ -55,6 +55,15 @@ un_sql.ps1`
 - pytest 26/26. History yüklendi: load_id=1, 151.442 satır, karantina 0, DQ PASS; sayılar kaynak dosyayla birebir.
 - Not: ilk çalıştırmada inbox/.gitkeep işlendi (run_id=2). Kod düzeltildi; kayıt Ahmet onayıyla sql/017 ile silindi (öncesinde yedek).
 
+## Faz 4 notları
+- sql/009: usp_refresh_dimensions, usp_build_ratio_bands (bir kez; geçmişte ≥ history_min_rows satır yoksa üretmez), usp_build_fact (+ mutabakat THROW). Pipeline bunları her yüklemede çağırır.
+- `python -m src.pipeline build-analytics`: fact'e aktarılmamış SUCCESS yüklemeleri işler (history bununla aktarıldı).
+- sql/010'a reconciliation_clean_fact eklendi. sql/012: 17 view (analytics.vw_pbi_*). DATA_DICTIONARY.md v1 + kapsam testi.
+- Gerçek DB: fact 151.442 = clean; temerrüt 12.167; oran 0,080341. occupation Unknown 47.402 (beklenen).
+- Bant bulgusu: lift ≥ 1,25 sadece credit_to_goods'ta (1,20–1,25 → 1,32; >1,25 → 1,51). credit_to_income maks 1,14, annuity_to_income maks 1,11 (history).
+- Düzeltme: etl_run_log.default_rate_loaded artık yuvarlıyor (önce kesiyordu: run_id=1'de 0,080340 kayıtlı).
+- pytest 30/30.
+
 ## Karar kaydı
 Tam liste ve gerekçeler: docs/PLAN.md Bölüm 2.
 
@@ -84,12 +93,15 @@ Tam liste ve gerekçeler: docs/PLAN.md Bölüm 2.
 | D-022 | 2026-11-28 | Git e-postası GitHub noreply; gh kurulmaz |
 | D-023 | 2026-11-28 | Üçüncü oran credit_to_goods (script 016) |
 | D-024 | 2026-11-28 | 2026-08 anomalisi: credit_to_goods > 1,25 yoğunlaşması |
+| D-025 | 2026-11-28 | credit_to_goods sabit iş bantları (5 + Unknown) |
+| D-026 | 2026-11-28 | Anomali/DQ z-skoru: binom standart hatası |
 
 ## Açık riskler / sorular
 - PBIP önizleme ayarı (Faz 5)
 - `claude -p` + Gmail bağlantısı (Faz 7)
 
 ## Oturum notları
+- 2026-11-28: Faz 4 tamamlandı (009, 012, DATA_DICTIONARY, fact dolduruldu).
 - 2026-11-28: Faz 3 tamamlandı (common, pipeline, 008/010, test DB, history yüklendi).
 - 2026-11-28: Faz 2 tamamlandı (profil, simülasyon, docs/simulation.md, 016).
 - 2026-11-28: Faz 1 tamamlandı (DB, şemalar, tablolar, rollback yordamı, run_sql/backup araçları).

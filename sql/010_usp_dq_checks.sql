@@ -28,6 +28,12 @@ BEGIN
         @raw - @clean - @quar, 0,
         CONCAT(N'raw=', @raw, N' clean=', @clean, N' quarantine=', @quar));
 
+    -- 1b) Fact mutabakatı: temiz satırların hepsi fact'te (Faz 4)
+    DECLARE @fact INT = (SELECT COUNT(*) FROM analytics.fact_application WHERE load_id = @load_id);
+    INSERT @r VALUES ('reconciliation_clean_fact', 'CRITICAL',
+        IIF(@fact = @clean, 'PASS', 'FAIL'), @clean - @fact, 0,
+        CONCAT(N'clean=', @clean, N' fact=', @fact));
+
     -- 2) Karantina oranı
     DECLARE @qrate DECIMAL(18,6) = IIF(@raw = 0, 0, CAST(@quar AS DECIMAL(18,6)) / @raw);
     INSERT @r VALUES ('quarantine_rate', 'CRITICAL',
