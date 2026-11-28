@@ -1,7 +1,7 @@
 -- 010: Veri kalitesi kontrolleri (PLAN 7.3 adım 8). Sonuçlar ops.dq_check_result'a yazılır.
 -- Kullanım: EXEC ops.usp_run_dq_checks @run_id = 1, @load_id = 1;
 -- Dönüş: kontrol satırları + genel durum (PASS / WARN / FAIL).
--- Z-skoru: binom standart hatası sqrt(p(1-p)/n) (docs/simulation.md notu: örneklem std'si sahte alarm üretiyordu).
+-- Z-skoru: analytics.anomaly_monthly (021, binom standart hatası; referans işaretli ayları dışlar).
 USE [$(DbName)];
 GO
 CREATE OR ALTER PROCEDURE ops.usp_run_dq_checks
@@ -40,26 +40,21 @@ BEGIN
         CASE WHEN @qrate > @max_quarantine_rate THEN 'FAIL' WHEN @quar > 0 THEN 'WARN' ELSE 'PASS' END,
         @qrate, @max_quarantine_rate, CONCAT(N'quarantined=', @quar));
 
-    -- 3) Ayın temerrüt oranı, önceki 6 ayın birleşik oranına göre z-skoru (sadece tek aylık dosyalar)
+    -- 3) Ayın temerrüt oranı z-skoru: analytics.anomaly_monthly'den (D-029; referans = işaretlenmemiş önceki 6 ay)
     IF DATEDIFF(MONTH, @ps, @pe) = 0
     BEGIN
-        DECLARE @n INT, @p FLOAT, @ref_n INT, @p_ref FLOAT;
-        SELECT @n = COUNT(*), @p = AVG(CAST(target AS FLOAT)) FROM clean.application WHERE load_id = @load_id;
-        SELECT @ref_n = COUNT(*), @p_ref = AVG(CAST(target AS FLOAT))      -- AVG(0/1) = SUM/COUNT
-        FROM clean.application
-        WHERE application_date >= DATEADD(MONTH, -6, @ps) AND application_date < @ps;
+        DECLARE @z DECIMAL(9,2), @val DECIMAL(9,6), @ref DECIMAL(9,6), @refm VARCHAR(60);
+        SELECT @z = z_score, @val = value, @ref = ref_value_6m, @refm = ref_months
+        FROM analytics.anomaly_monthly WHERE metric = 'default_rate' AND month_start = @ps;
 
-        IF @ref_n >= 1000 AND @n > 0 AND @p_ref > 0 AND @p_ref < 1
-        BEGIN
-            DECLARE @z FLOAT = (@p - @p_ref) / SQRT(@p_ref * (1 - @p_ref) / @n);
+        IF @z IS NOT NULL
             INSERT @r VALUES ('default_rate_zscore', 'WARNING',
                 IIF(ABS(@z) > @zscore_warn, 'WARN', 'PASS'), @z, @zscore_warn,
-                CONCAT(N'month=', FORMAT(@p, 'P2', 'en-US'), N' ref6m=', FORMAT(@p_ref, 'P2', 'en-US'),
-                       N' n=', @n, N' ref_n=', @ref_n));
-        END
+                CONCAT(N'month=', FORMAT(@val, 'P2', 'en-US'), N' ref6m=', FORMAT(@ref, 'P2', 'en-US'),
+                       N' ref_months=', @refm));
         ELSE
             INSERT @r VALUES ('default_rate_zscore', 'INFO', 'PASS', NULL, @zscore_warn,
-                              CONCAT(N'Insufficient reference (rows in previous 6 months=', @ref_n, N')'));
+                              N'Insufficient reference (fewer than 6 unflagged prior months)');
     END
     ELSE
         INSERT @r VALUES ('default_rate_zscore', 'INFO', 'PASS', NULL, @zscore_warn, N'Multi-month file (history): skipped');

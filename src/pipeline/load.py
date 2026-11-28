@@ -20,13 +20,15 @@ from . import files, notify
 log = get_logger()
 
 def run_analytics_steps(cur: pyodbc.Cursor, load_id: int) -> int:
-    """Analitik katman (Faz 4): boyutlar → bantlar (bir kez) → fact. Fact satır sayısını döndürür."""
+    """Analitik katman: boyutlar → bantlar (bir kez) → fact → aylık anomali tablosu. Fact satır sayısını döndürür."""
     cfg = settings()["pipeline"]
     hs, he = cfg["history_period"]
     cur.execute("EXEC analytics.usp_refresh_dimensions")
     cur.execute("EXEC analytics.usp_build_ratio_bands @history_start = ?, @history_end = ?, @min_rows = ?",
                 hs, he, cfg["history_min_rows"])
-    return cur.execute("EXEC analytics.usp_build_fact @load_id = ?", load_id).fetchone()[0]
+    n = cur.execute("EXEC analytics.usp_build_fact @load_id = ?", load_id).fetchone()[0]
+    cur.execute("EXEC analytics.usp_build_anomaly_monthly @z_flag = ?", cfg["anomaly_z_flag"]).fetchall()
+    return n
 
 
 class LoadFailed(Exception):

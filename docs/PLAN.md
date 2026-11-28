@@ -63,6 +63,7 @@ Kaggle CSV ─► Python (simülasyon + yükleme) ─► SQL Server (raw → cle
 | D-026 | Anomali ve DQ z-skoru binom standart hatasıyla: `(p − p_ref) / sqrt(p_ref(1−p_ref)/n)`, referans önceki 6 ay birleşik. Neden: 6 aylık örneklem std'si gürültüde |z|≈3 sahte alarm üretti. |
 | D-027 | Power BI projesi `tools/build_pbip.py` ile koddan üretilir (TMDL model + PBIR sayfalar); Desktop iskeleti şema sürümlerini verir. Kartlar `FORMAT(..., "en-US")` metin ölçüleriyle dil ayarından bağımsız. |
 | D-028 | Anomali görüntü işareti `|z| > 3` (3 metrik × çok ay → `|z| > 2` tesadüfen 2–3 sahte alarm üretir); DQ uyarısı `|z| > 2` kalır. |
+| D-029 | Anomali referansı = o metrikte **işaretlenmemiş** önceki 6 ay (birleşik oran). Hesap `analytics.anomaly_monthly` tablosunda, `usp_build_anomaly_monthly` her yüklemede sırayla yeniden kurar; DQ z-skoru da buradan okur. Neden: anomali ayı sonraki ayların referansına girince 13 işaretin 8'i "yankı" alarmıydı. |
 
 ---
 

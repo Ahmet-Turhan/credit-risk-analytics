@@ -200,7 +200,7 @@ One row per pipeline run (Pipeline & Data Quality page).
 | `rows_quarantined` | Rows with this reason |
 
 ### analytics.vw_pbi_anomaly_monthly
-Month × metric, computed in SQL (D-026). Reference = previous 6 months pooled; empty until 6 prior months exist.
+Month × metric, computed in SQL (D-026, D-029) by `analytics.usp_build_anomaly_monthly` into `analytics.anomaly_monthly`. Reference = pooled rate of the previous 6 **unflagged** months for that metric (flagged months are excluded so an anomaly does not echo into later months); empty until 6 such months exist.
 | Column | Description |
 |---|---|
 | `month_start` | First day of month → `vw_pbi_dim_date` |

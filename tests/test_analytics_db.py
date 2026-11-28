@@ -83,3 +83,25 @@ def test_corrected_file_rebuilds_fact(db, small_limits):
     r = process_file(_inbox_file(small_limits, make_rows(70, 1, "2026-01")))
     assert r.status == "SUCCESS", r.message
     assert _count(db, "SELECT COUNT(*) FROM analytics.fact_application") == 70
+
+
+def test_anomaly_does_not_echo_into_later_months(db, small_limits):
+    # 6 normal ay (%10) → sıçrama ayı (%40) → normal ay (%10): sadece sıçrama işaretlenir (D-029)
+    months = ["2025-07", "2025-08", "2025-09", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02"]
+    for i, m in enumerate(months):
+        df = make_rows(400, 10_000 * (i + 1), m)
+        if m == "2026-01":
+            df["TARGET"] = ["1" if k % 10 < 4 else "0" for k in range(400)]
+        r = process_file(_inbox_file(small_limits, df, f"applications_{m.replace('-', '_')}.csv"))
+        assert r.status in ("SUCCESS", "WARNING"), r.message
+    flagged = [x[0] for x in db.execute("SELECT year_month FROM analytics.anomaly_monthly "
+                                        "WHERE metric = 'default_rate' AND is_anomaly = 1").fetchall()]
+    assert flagged == ["2026-01"]
+    ref = _count(db, "SELECT ref_months FROM analytics.anomaly_monthly "
+                     "WHERE metric = 'default_rate' AND year_month = '2026-02'")
+    assert "2026-01" not in ref
+    # DQ uyarısı da aynı tablodan: sıçrama ayı WARN, sonraki ay PASS
+    dq = dict(db.execute("""SELECT l.period, d.status FROM ops.dq_check_result d
+                            JOIN ops.etl_run_log l ON l.run_id = d.run_id
+                            WHERE d.check_name = 'default_rate_zscore'""").fetchall())
+    assert dq["2026-01"] == "WARN" and dq["2026-02"] == "PASS"

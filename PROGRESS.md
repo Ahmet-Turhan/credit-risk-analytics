@@ -2,7 +2,7 @@
 
 ## Şu an
 - Aktif faz: 6 – AI katmanı + Excel
-- Sıradaki adım: kalan 12 ayı yükleme kararı (anomaliler raporda görünsün) → 013 ai view'ları (019'u okur) + 014 what-if (+ Power BI What-If sayfası) + 015 claude_reader + query.ps1
+- Sıradaki adım: Faz 6a – 013 ai view'ları + 014 what-if + 015 claude_reader (şifre Credential Manager) + query aracı
 - Son güncelleme: 2026-11-28
 
 ## Fazlar
@@ -64,6 +64,10 @@ un_sql.ps1`
 - Düzeltme: etl_run_log.default_rate_loaded artık yuvarlıyor (önce kesiyordu: run_id=1'de 0,080340 kayıtlı).
 - pytest 30/30.
 
+## Faz 6 notları
+- 12 ay yüklendi (load_id 2–13): toplam 307.511 satır / 24.825 temerrüt = kaynak. 2026-08 DQ WARNING (beklenen). Karantina 0.
+- sql/021 (D-029): analytics.anomaly_monthly + usp_build_anomaly_monthly (işaretli aylar referans dışı); 010 z-skorunu buradan okur; anomali view'ları 019'dan 021'e taşındı. İşaretler: 2026-03 revolving (z 29), 2026-08 high ctg (z 68) + default (z 4,3) + 2 karışım yan etkisi. Yankı yok. pytest 31/31.
+
 ## Faz 5 notları
 - PBIP ÜRETİLİR: `tools/build_pbip.py` (view sütunları DB'den, renkler templates/theme.json). Power BI Desktop KAPALIYKEN çalıştır. İskelet Desktop'ın kendisiyle oluşturuldu (şema sürümleri/temel tema oradan).
 - Model: 22 tablo, 14 ilişki, 33 ölçü (_Measures: Core/Ratios/DQ/Display/Format). Model kültürü en-US; önbellek (.pbi/cache.abf) dil değişince silinmeli (Desktop "Kültür yalnızca nesne oluşmadan değişir" hatası).
@@ -105,6 +109,7 @@ Tam liste ve gerekçeler: docs/PLAN.md Bölüm 2.
 | D-026 | 2026-11-28 | Anomali/DQ z-skoru: binom standart hatası |
 | D-027 | 2026-11-28 | Power BI PBIP koddan üretilir (build_pbip.py); kartlar dil bağımsız metin ölçüsü |
 | D-028 | 2026-11-28 | Anomali görüntü işareti |z|>3 (DQ uyarısı 2 kalır) |
+| D-029 | 2026-11-28 | Anomali referansı işaretli ayları dışlar (tablo + yordam) |
 
 ## Açık riskler / sorular
 - PBIP önizleme ayarı (Faz 5)

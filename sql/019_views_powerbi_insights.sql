@@ -3,50 +3,7 @@
 USE [$(DbName)];
 GO
 
-/* ---------- Aylık anomali (D-026): binom z-skoru, referans = önceki 6 ayın birleşik oranı ----------
-   Uzun format: ay × metrik. Önceki 6 ay tam değilse z boş. */
-CREATE OR ALTER VIEW analytics.vw_pbi_anomaly_monthly AS
-WITH m AS (
-    SELECT d.month_start, d.year_month,
-           COUNT(*)                                                    AS n,
-           SUM(CAST(f.is_default AS INT))                              AS k_default,
-           SUM(IIF(ct.contract_type = 'Revolving loans', 1, 0))        AS k_revolving,
-           SUM(IIF(f.credit_to_goods_band = 5, 1, 0))                  AS k_high_ctg
-    FROM analytics.fact_application f
-    JOIN analytics.dim_date d           ON d.date_key = f.date_key
-    JOIN analytics.dim_contract_type ct ON ct.contract_type_key = f.contract_type_key
-    GROUP BY d.month_start, d.year_month
-), u AS (
-    SELECT month_start, year_month, n, v.metric, v.k
-    FROM m
-    CROSS APPLY (VALUES ('default_rate', k_default), ('revolving_share', k_revolving),
-                        ('high_credit_to_goods_share', k_high_ctg)) v (metric, k)
-), w AS (
-    SELECT u.*,
-           SUM(k) OVER (PARTITION BY metric ORDER BY month_start ROWS BETWEEN 6 PRECEDING AND 1 PRECEDING) AS k_ref,
-           SUM(n) OVER (PARTITION BY metric ORDER BY month_start ROWS BETWEEN 6 PRECEDING AND 1 PRECEDING) AS n_ref,
-           COUNT(*) OVER (PARTITION BY metric ORDER BY month_start ROWS BETWEEN 6 PRECEDING AND 1 PRECEDING) AS ref_months
-    FROM u
-), z AS (
-    SELECT w.*,
-           CAST(k AS FLOAT) / n AS p,
-           IIF(ref_months = 6, CAST(k_ref AS FLOAT) / n_ref, NULL) AS p_ref
-    FROM w
-)
-SELECT month_start, year_month, metric, n AS applications, k AS events,
-       CAST(p AS DECIMAL(9,6))                                                   AS value,
-       CAST(p_ref AS DECIMAL(9,6))                                               AS ref_value_6m,
-       CAST(IIF(p_ref > 0 AND p_ref < 1, (p - p_ref) / SQRT(p_ref * (1 - p_ref) / n), NULL) AS DECIMAL(9,2)) AS z_score,
-       CAST(IIF(p_ref > 0 AND p_ref < 1 AND ABS((p - p_ref) / SQRT(p_ref * (1 - p_ref) / n)) > 3, 1, 0) AS BIT) AS is_anomaly
-FROM z;
-GO
-
-/* Sadece işaretli aylar (Executive Overview listesi) */
-CREATE OR ALTER VIEW analytics.vw_pbi_anomaly_flags AS
-SELECT year_month, metric, value, ref_value_6m, z_score
-FROM analytics.vw_pbi_anomaly_monthly
-WHERE is_anomaly = 1;
-GO
+/* Anomali view'ları (vw_pbi_anomaly_monthly, vw_pbi_anomaly_flags) 021'e taşındı (D-029). */
 
 /* ---------- Segment riski: tüm yüklü veri, boyut × segment ----------
    Cinsiyet ve aile durumu YOK (D-019: öneride kullanılmaz). Küçük örneklem = < 1.000 başvuru. */

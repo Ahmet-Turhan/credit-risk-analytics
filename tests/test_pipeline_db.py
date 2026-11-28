@@ -8,7 +8,7 @@ from src.common.db import connect
 from src.pipeline.load import process_file
 from tests.conftest import make_rows
 
-TABLES_IN_DELETE_ORDER = ["ops.dq_check_result", "ops.etl_run_log", "analytics.fact_application",
+TABLES_IN_DELETE_ORDER = ["ops.dq_check_result", "ops.etl_run_log", "analytics.anomaly_monthly", "analytics.fact_application",
                           "analytics.ref_ratio_band",
                           "clean.application", "ops.quarantine_application", "raw.application", "ops.load_file"]
 

@@ -25,3 +25,4 @@ max_quarantine_rate = 0.05         # > %5 → dosya FAILED, yükleme geri alın�
 min_period_date_share = 0.95       # dosyadaki tarihlerin en az %95'i dönem içinde olmalı
 outlier_income_limit = 1000000     # üstü is_outlier_income = 1 (p99.9 ≈ 900.000)
 zscore_warn = 2.0                  # ayın temerrüt oranı |z| > 2 → WARNING
+anomaly_z_flag = 3.0               # anomali işareti |z| > 3 (D-028); referanstan dışlanır (D-029)
