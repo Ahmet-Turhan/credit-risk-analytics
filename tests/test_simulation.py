@@ -64,5 +64,9 @@ def test_real_output_reconciles():
     assert len(m["files"]) == 13
     monthly = [f for f in m["files"] if f["file"] != "applications_history.csv"]
     assert all(5_000 <= f["rows"] <= 25_000 for f in monthly)   # D-010 dosya aralığı
+    # Dosyalar zamanla pending → inbox → archive/YYYY taşınır; nerede olursa olsun içerik değişmemiş olmalı
     for f in m["files"]:
-        assert bm._sha256(ROOT / "data/pending" / f["file"]) == f["sha256"]
+        found = [p for p in [ROOT / "data/pending" / f["file"], ROOT / "data/inbox" / f["file"],
+                             *(ROOT / "data/archive").glob(f"*/{f['file']}")] if p.exists()]
+        assert found, f"{f['file']} pending/inbox/archive'da yok"
+        assert bm._sha256(found[0]) == f["sha256"]
