@@ -42,7 +42,7 @@ Kaggle CSV ─► Python (simülasyon + yükleme) ─► SQL Server (raw → cle
 | D-005 | Katmanlar: `raw` → `clean` → `analytics` + `ops` (izleme) + `ai` (Claude'un okuduğu view'lar). |
 | D-006 | Tek doğruluk kaynağı: hesaplar SQL'de; Power BI yalnızca toplamlardan oran (DAX); Excel formülsüz snapshot; Python iş hesabı yapmaz; Claude sayı üretmez. |
 | D-007 | Metrik sözlüğü Bölüm 5'teki gibi. Min. grup büyüklüğü 1.000; NULL/XNA → `Unknown`; eşik = lift ≥ 1,25'in ilk aşıldığı bant. |
-| D-008 | Simülasyon: 24 ay (2024-12 … 2026-11), seed 42. İlk 12 ay `applications_history.csv`, sonraki 12 ay aylık dosya. Yerleştirilmiş anomaliler: 2026-03 (döner kredi payı artışı), 2026-08 (yüksek kredi/gelir yoğunlaşması). Yeni satır uydurulmaz, sadece aylara dağılım yönlendirilir. |
+| D-008 | Simülasyon: 24 ay (2024-12 … 2026-11), seed 42. İlk 12 ay `applications_history.csv`, sonraki 12 ay aylık dosya. Yerleştirilmiş anomaliler: 2026-03 (döner kredi payı artışı), 2026-08 (yüksek kredi/mal fiyatı yoğunlaşması; D-024 ile değişti). Yeni satır uydurulmaz, sadece aylara dağılım yönlendirilir. |
 | D-009 | Yeni ay dosyaları `TARGET` içerir (gerçekte sonuç aylar sonra bilinir; README'de basitleştirme olarak belirtilir). |
 | D-010 | Veri kalitesi: satır reddi yalnızca kritik kurallarda (Bölüm 7.3). Dosya: 5.000–25.000 satır; karantina > %5 → dosya FAILED. |
 | D-011 | Idempotency: SHA-256 hash ile aynı dosya atlanır; aynı ad + farklı içerik → o yüklemenin satırları transaction içinde silinip yeniden yüklenir. |
@@ -57,6 +57,8 @@ Kaggle CSV ─► Python (simülasyon + yükleme) ─► SQL Server (raw → cle
 | D-020 | **(Yeni öneri)** Oran bantları (decile sınırları) ilk 12 aylık geçmiş veriden **bir kez** hesaplanıp `analytics.ref_ratio_band` tablosunda sabitlenir. Neden: Her yeni ayda yeniden hesaplanırsa bant sınırları kayar ve aylar karşılaştırılamaz hale gelir. |
 | D-021 | **(Yeni öneri)** Claude'un okuduğu view'lar ayrı `ai` şemasında (`ai.vw_kpi_overall` vb.). Neden: `claude_reader`'a tek satırla "sadece `ai` şemasını oku" yetkisi verilir; fact/ham tablolara erişim teknik olarak kapanır. |
 | D-022 | **(Yeni öneri)** Git commit e-postası olarak GitHub'ın gizli "noreply" adresi kullanılır; gerçek e-posta public repoda görünmez. `gh` (GitHub CLI) kurulmaz; repo GitHub web sitesinden oluşturulur. |
+| D-023 | Üçüncü oran `credit_to_goods = amt_credit / amt_goods_price` (fact + `ref_ratio_band`, script 016). Neden: profilde kredi/gelir ve taksit/gelir bantları lift 1,25'e ulaşmıyor (en yüksek 1,14 / 1,10); kredi/mal fiyatı en üst bantta ~1,58. İki eski oran kalır, "zayıf ayırıcı" bulgusu raporlanır. |
+| D-024 | 2026-08 anomalisi: kredi/gelir yerine `credit_to_goods > 1,25` grubunun ağırlığı ×3 (döner kredi 2026-03 ×2). Neden: en üst kredi/gelir bandı ortalamadan **az** temerrüt ediyor; eski senaryo riski artırmazdı. Ayrıntı: docs/simulation.md. |
 
 ---
 
@@ -237,6 +239,7 @@ Her boyutta `key = 0 → 'Unknown'` satırı bulunur; fact'te boş anahtar olmaz
 | `013_views_ai.sql` | |
 | `014_usp_whatif.sql` | |
 | `015_security_claude_reader.sql` | login + rol + `GRANT SELECT ON SCHEMA::ai` + what-if `EXECUTE` |
+| `016_fact_add_credit_to_goods.sql` | fact'e `credit_to_goods` + bant (D-023) |
 
 **Disiplin:** her script tekrar çalıştırılabilir (`IF NOT EXISTS`, `CREATE OR ALTER`); `tools/run_sql.ps1` çalıştırır ve `ops.schema_version`'a yazar; silme/değişiklik içeren scriptlerden önce `tools/backup_db.ps1` ile yedek + `BEGIN TRAN … COMMIT/ROLLBACK`.
 
@@ -252,7 +255,7 @@ Her boyutta `key = 0 → 'Unknown'` satırı bulunur; fact'te boş anahtar olmaz
 ### 7.1 Simülasyon (`python -m src.simulation build`)
 1. `data/source/application_train.csv` okunur (değiştirilmez).
 2. Her başvuruya 2024-12 … 2026-11 arasında bir `application_date` atanır (seed 42, ayda ~12.800).
-3. Anomali yönlendirmesi: 2026-03'e döner kredilerden ek pay, 2026-08'e en yüksek kredi/gelir bandından ek pay. Toplam satır sayısı değişmez.
+3. Anomali yönlendirmesi: 2026-03'e döner kredilerden ek pay, 2026-08'e kredi/mal fiyatı > 1,25 grubundan ek pay (D-024). Gün, gerçek haftanın günüyle uyumlu. Toplam satır sayısı değişmez.
 4. Çıktı: `data/pending/applications_history.csv` (ilk 12 ay) + `applications_2025_12.csv` … `applications_2026_11.csv`.
 5. `docs/simulation.md`: yöntem, seed, anomali senaryoları, beklenen etkiler.
 

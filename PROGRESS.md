@@ -1,15 +1,15 @@
 # PROGRESS – Credit Risk Analytics
 
 ## Şu an
-- Aktif faz: 2 – Veri profili + simülasyon
-- Sıradaki adım: application_train profili (satır, temerrüt oranı, boşluk haritası, XNA, uç değerler) → simülasyon
+- Aktif faz: 3 – Yükleme hattı
+- Sıradaki adım: src/common (config, DB bağlantısı, log) → src/pipeline (release-next, run) + sql/008, 010 + testler
 - Son güncelleme: 2026-11-28
 
 ## Fazlar
 - [x] Planlama (1–8. aşama kararları) — docs/PLAN.md
 - [x] 0 – Ortam (check_secrets hook'u hariç → Faz 8 öncesi zorunlu)
 - [x] 1 – Veritabanı temeli
-- [ ] 2 – Veri profili + simülasyon
+- [x] 2 – Veri profili + simülasyon
 - [ ] 3 – Yükleme hattı
 - [ ] 4 – Analitik katman
 - [ ] 5 – Power BI
@@ -31,10 +31,19 @@
 
 ## Faz 1 notları
 - sql/001–007 + 011 çalıştı; ops.schema_version 8 kayıt; tekrar çalıştırma testi geçti. Yedek: backups/ (servis hesabına icacls izni verildi).
-- tools/run_sql.ps1: checksum ile atlar, riskli scriptten önce otomatik yedek. Çalıştırma: `powershell -ExecutionPolicy Bypass -File toolsun_sql.ps1`
+- tools/run_sql.ps1: checksum ile atlar, riskli scriptten önce otomatik yedek. Çalıştırma: `powershell -ExecutionPolicy Bypass -File tools
+un_sql.ps1`
 - config/schema_application.json: 122 sütun + clean tipleri.
 - Faz 3 için tip tuzakları: ext_source_2 bilimsel gösterim (43 satır), sayımlar "1.0" biçiminde (FLOAT üzerinden çevir), days_registration ondalıklı (ROUND).
 - Kararlar: dim_date'te Unknown satırı yok (Power BI tarih tablosu); yaş bandı 1 = '20-29' ama min 18.
+
+## Faz 2 notları
+- Profil: `python -m src.simulation profile` → reports/_evidence/*_profile/. Özet + bulgular: docs/simulation.md.
+- Simülasyon: `python -m src.simulation build [--force]` → data/pending (history 151.442 + 12 ay, toplam 307.511 = kaynak). Değerler kaynakla birebir; gün = gerçek haftanın günü.
+- Anomaliler doğrulandı: 2026-03 döner kredi payı %16,5 (normal ~%9,3); 2026-08 kredi/mal>1,25 payı %30,5, temerrüt %8,8 (normal ~%8,0).
+- 016 çalıştı (fact'e credit_to_goods + bant). pytest 5/5.
+- Faz 4/6 notu: 6 aylık örneklem std ile z-skoru gürültüde |z|≈3 üretti (2025-11, 2025-12) → oranlarda binom std önerisi.
+- Faz 4 notu: credit_to_goods değerlerinin çoğu tam 1,0 → decile sınırları çakışıyor; bantlama yöntemi Faz 4'te kararlaştırılacak.
 
 ## Karar kaydı
 Tam liste ve gerekçeler: docs/PLAN.md Bölüm 2.
@@ -63,11 +72,14 @@ Tam liste ve gerekçeler: docs/PLAN.md Bölüm 2.
 | D-020 | 2026-11-28 | Oran bantları ilk 12 aydan sabit |
 | D-021 | 2026-11-28 | AI view'ları ayrı `ai` şeması |
 | D-022 | 2026-11-28 | Git e-postası GitHub noreply; gh kurulmaz |
+| D-023 | 2026-11-28 | Üçüncü oran credit_to_goods (script 016) |
+| D-024 | 2026-11-28 | 2026-08 anomalisi: credit_to_goods > 1,25 yoğunlaşması |
 
 ## Açık riskler / sorular
 - PBIP önizleme ayarı (Faz 5)
 - `claude -p` + Gmail bağlantısı (Faz 7)
 
 ## Oturum notları
+- 2026-11-28: Faz 2 tamamlandı (profil, simülasyon, docs/simulation.md, 016).
 - 2026-11-28: Faz 1 tamamlandı (DB, şemalar, tablolar, rollback yordamı, run_sql/backup araçları).
 - 2026-11-28: Planlama tamamlandı ve onaylandı. Gmail gönderme onay ayarı (~/.claude/settings.json) yapıldı, test taslağı oluşturuldu. MSSQLSERVER01 Manual + durduruldu. Faz 0 başladı.
