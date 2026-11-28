@@ -1,0 +1,73 @@
+"""Raporlama: biçim, verify_numbers'ın değiştirilmiş sayıyı yakalaması, test DB'den facts toplama."""
+import pytest
+from openpyxl import load_workbook
+
+from src.common.secrets import has_secret
+from src.reporting import build_xlsx
+from src.reporting.fmt import display
+from src.reporting.verify import verify_texts, verify_xlsx
+from tests.conftest import make_rows
+from tests.test_pipeline_db import _inbox_file, db  # noqa: F401
+from src.pipeline.load import process_file
+
+
+@pytest.mark.parametrize("v,u,en,tr", [
+    (307511, "count", "307,511", "307.511"), (0.080729, "rate", "8.07%", "%8,07"),
+    (1.5134, "ratio", "1.51", "1,51"), (184207084195.5, "amount", "184.2bn", "184,2 mlr"),
+    (29.16, "z", "29.2", "29,2"), (None, "rate", "n/a", "yok")])
+def test_display(v, u, en, tr):
+    assert display(v, u, "en") == en and display(v, u, "tr") == tr
+
+
+def _data():
+    facts = {}
+    for fid, v, u in [("kpi.applications", 1000, "count"), ("kpi.default_rate", 0.08, "rate"),
+                      ("kpi.last_month", "2026-01", "text"), ("kpi.first_month", "2026-01", "text")]:
+        facts[fid] = {"id": fid, "value": v, "unit": u, "display_en": display(v, u, "en"),
+                      "display_tr": display(v, u, "tr"), "source_view": "ai.vw_kpi_overall",
+                      "query": "SELECT * FROM ai.vw_kpi_overall", "period": "2026-01", "run_id": "r1",
+                      "generated_at": "2026-01-31T00:00:00"}
+    table = {"source_view": "ai.x", "query": "SELECT 1", "columns": ["year_month", "applications", "default_rate"],
+             "units": ["text", "count", "rate"], "rows": [["2026-01", 1000, 0.08]]}
+    return {"run_id": "r1", "generated_at": "2026-01-31T00:00:00", "period": "2026-01", "notes": [],
+            "facts": facts, "tables": {k: table for _, k, _ in build_xlsx.SHEETS}}
+
+
+def test_xlsx_passes_then_tampering_is_caught(tmp_path):
+    path = build_xlsx.build(_data(), out_dir=tmp_path)
+    assert verify_xlsx(path, _data()) == []
+    wb = load_workbook(path)
+    ws = wb["Monthly Trend"]
+    ws["C5"] = 0.0812                      # sayıyı değiştir
+    ws["A30"] = "Default rate rose to 9.99%"  # uydurma sayı içeren metin
+    wb.save(path)
+    problems = verify_xlsx(path, _data())
+    assert any("0.0812" in p for p in problems) and any("'9.99'" in p for p in problems)
+
+
+def test_formula_is_rejected(tmp_path):
+    path = build_xlsx.build(_data(), out_dir=tmp_path)
+    wb = load_workbook(path)
+    wb["Monthly Trend"]["E5"] = "=B5*2"
+    wb.save(path)
+    assert any("formül" in p for p in verify_xlsx(path, _data()))
+
+
+def test_texts_allow_facts_and_constants():
+    texts = [("s1", "Default rate 8.07% vs lift ≥ 1.25 on 1,000 applications"), ("s2", "TR: %8,07 temerrüt")]
+    data = _data()
+    data["facts"]["kpi.default_rate"].update(value=0.0807, display_en="8.07%", display_tr="%8,07")
+    assert verify_texts(texts, data) == []
+    assert verify_texts([("s3", "Default rate 8.1%")], data) == ["s3: '8.1' (metin: 'Default rate 8.1%')"]
+
+
+@pytest.mark.skipif(not has_secret("claude_reader"), reason="claude_reader şifresi yok")
+def test_collect_from_test_db(db, small_limits):
+    from src.reporting.facts import Collector
+    r = process_file(_inbox_file(small_limits, make_rows(100, 1, "2026-01")))
+    assert r.status == "SUCCESS", r.message
+    data = Collector().collect()
+    assert data["facts"]["kpi.applications"]["value"] == 100
+    assert data["facts"]["kpi.default_rate"]["display_en"] == "10.00%"
+    assert data["facts"]["whatif.ctg125.applications"]["source_view"] == "ai.usp_whatif_policy"
+    assert all(f["query"] and f["run_id"] == data["run_id"] for f in data["facts"].values())

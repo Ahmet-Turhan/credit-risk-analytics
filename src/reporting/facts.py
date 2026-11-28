@@ -1,0 +1,184 @@
+"""facts.json toplama (sıfır halüsinasyon, D-014). Kaynak SADECE ai.* (claude_reader). Python hesap yapmaz.
+Her olgu: id, value, unit, display_en, display_tr, source_view, query, period, run_id, generated_at.
+Tablolar (Excel sayfaları ve grafikler için) da kaynak sorgusuyla birlikte saklanır.
+"""
+from __future__ import annotations
+
+import json
+import re
+from datetime import date, datetime
+from decimal import Decimal
+from pathlib import Path
+
+from src.common.config import ROOT
+from tools.query import connect_reader
+from .fmt import display
+
+REPORTS = ROOT / "reports"
+WHATIF_SCENARIOS = {"ctg125": "EXEC ai.usp_whatif_policy @max_credit_to_goods = 1.25"}
+
+
+def unit_of(col: str) -> str:
+    """Sütun adından birim (biçimleme için; değer değişmez)."""
+    c = col.lower()
+    if c == "z_score":
+        return "z"
+    if c in ("total_credit", "avg_credit", "total_credit_loaded"):
+        return "amount"
+    if "rate" in c or "share" in c or c in ("value", "ref_value_6m", "metric_value_rate"):
+        return "rate"
+    if c in ("lift", "max_lift", "threshold_lift", "lower_bound", "upper_bound", "threshold", "metric_value") \
+            or c.endswith(("_portfolio", "max_credit_to_income", "max_annuity_to_income", "max_credit_to_goods")):
+        return "ratio"
+    if c in ("applications", "defaults", "events", "approved", "rejected", "defaults_avoided", "rule_not_applicable",
+             "rows_in_file", "rows_clean", "rows_quarantined", "months", "successful_loads", "risk_rank",
+             "sort_order", "band_no", "run_id", "load_id"):
+        return "count"
+    return "text"
+
+
+def _jsonable(v):
+    if isinstance(v, Decimal):
+        return float(v) if v != v.to_integral_value() else int(v)
+    if isinstance(v, (datetime, date)):
+        return v.isoformat(sep=" ") if isinstance(v, datetime) else v.isoformat()
+    return v
+
+
+def _slug(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", str(s).lower()).strip("_")
+
+
+class Collector:
+    def __init__(self):
+        self.run_id = datetime.now().strftime("%Y%m%d_%H%M%S")
+        self.generated_at = datetime.now().isoformat(timespec="seconds")
+        self.facts: dict[str, dict] = {}
+        self.tables: dict[str, dict] = {}
+        self.conn = connect_reader()
+        self.period = None
+
+    def query(self, sql: str) -> tuple[list[str], list[list]]:
+        cur = self.conn.cursor()
+        cur.execute(sql)
+        while cur.description is None and cur.nextset():
+            pass
+        cols = [c[0] for c in cur.description]
+        return cols, [[_jsonable(v) for v in r] for r in cur.fetchall()]
+
+    def add(self, fid: str, value, unit: str, view: str, sql: str):
+        if fid in self.facts:
+            raise ValueError(f"Yinelenen olgu kimliği: {fid}")
+        self.facts[fid] = {"id": fid, "value": value, "unit": unit, "display_en": display(value, unit, "en"),
+                           "display_tr": display(value, unit, "tr"), "source_view": view, "query": sql,
+                           "period": self.period, "run_id": self.run_id, "generated_at": self.generated_at}
+
+    def table(self, name: str, view: str, sql: str) -> tuple[list[str], list[list]]:
+        cols, rows = self.query(sql)
+        self.tables[name] = {"source_view": view, "query": sql, "columns": cols,
+                             "units": [unit_of(c) for c in cols], "rows": rows}
+        return cols, rows
+
+    def collect(self) -> dict:
+        # Genel KPI
+        sql = "SELECT * FROM ai.vw_kpi_overall"
+        cols, rows = self.table("kpi_overall", "ai.vw_kpi_overall", sql)
+        k = dict(zip(cols, rows[0]))
+        self.period = f"{k['first_month']}..{k['last_month']}"
+        for c, v in k.items():
+            self.add(f"kpi.{c}", v, unit_of(c), "ai.vw_kpi_overall", sql)
+
+        # Aylık
+        sql = "SELECT * FROM ai.vw_kpi_monthly ORDER BY year_month"
+        cols, rows = self.table("kpi_monthly", "ai.vw_kpi_monthly", sql)
+        for r in rows:
+            d = dict(zip(cols, r))
+            for c, v in d.items():
+                if c != "year_month":
+                    self.add(f"month.{_slug(d['year_month'])}.{c}", v, unit_of(c), "ai.vw_kpi_monthly", sql)
+
+        # Anomaliler (sadece işaretliler olgu; tümü tablo)
+        sql = "SELECT * FROM ai.vw_anomaly_monthly ORDER BY metric, year_month"
+        cols, rows = self.table("anomaly_monthly", "ai.vw_anomaly_monthly", sql)
+        for r in rows:
+            d = dict(zip(cols, r))
+            if d["is_anomaly"] == "Yes":
+                base = f"anomaly.{_slug(d['year_month'])}.{d['metric']}"
+                for c in ("value", "ref_value_6m", "z_score", "applications", "ref_months"):
+                    self.add(f"{base}.{c}", d[c], "text" if c == "ref_months" else unit_of(c),
+                             "ai.vw_anomaly_monthly", sql)
+
+        # Segment riski + en riskli 5
+        sql = "SELECT * FROM ai.vw_segment_risk ORDER BY dimension, sort_order, segment"
+        cols, rows = self.table("segment_risk", "ai.vw_segment_risk", sql)
+        for r in rows:
+            d = dict(zip(cols, r))
+            if d["risk_rank"] is not None and d["risk_rank"] <= 5:
+                for c in ("dimension", "segment", "applications", "default_rate", "lift"):
+                    self.add(f"seg.top{d['risk_rank']}.{c}", d[c], unit_of(c), "ai.vw_segment_risk", sql)
+
+        # Oran bantları + eşik
+        sql = "SELECT * FROM ai.vw_ratio_bands ORDER BY ratio, band_no"
+        cols, rows = self.table("ratio_bands", "ai.vw_ratio_bands", sql)
+        for r in rows:
+            d = dict(zip(cols, r))
+            if d["is_threshold_band"] == "Yes":
+                for c in ("band_label", "lift", "default_rate", "applications"):
+                    self.add(f"threshold.{_slug(d['ratio'])}.{c}", d[c], unit_of(c), "ai.vw_ratio_bands", sql)
+        sql = "SELECT ratio, MAX(lift) AS max_lift FROM ai.vw_ratio_bands WHERE band_no > 0 GROUP BY ratio"
+        for ratio, ml in self.query(sql)[1]:
+            self.add(f"ratio.{_slug(ratio)}.max_lift", ml, "ratio", "ai.vw_ratio_bands", sql)
+
+        # Ürün karşılaştırması
+        sql = "SELECT * FROM ai.vw_product_compare ORDER BY contract_type"
+        cols, rows = self.table("product_compare", "ai.vw_product_compare", sql)
+        for r in rows:
+            d = dict(zip(cols, r))
+            for c, v in d.items():
+                if c != "contract_type":
+                    self.add(f"product.{_slug(d['contract_type'])}.{c}", v, unit_of(c), "ai.vw_product_compare", sql)
+
+        # What-if senaryoları (hesap SQL yordamında)
+        for key, sql in WHATIF_SCENARIOS.items():
+            cols, rows = self.table(f"whatif_{key}", "ai.usp_whatif_policy", sql)
+            for c, v in zip(cols, rows[0]):
+                if c not in ("from_month", "to_month"):
+                    self.add(f"whatif.{key}.{c}", v, unit_of(c), "ai.usp_whatif_policy", sql)
+
+        # Pipeline ve veri kalitesi
+        self.table("etl_status", "ai.vw_etl_status", "SELECT * FROM ai.vw_etl_status ORDER BY run_id DESC")
+        self.table("dq_summary", "ai.vw_dq_summary", "SELECT * FROM ai.vw_dq_summary ORDER BY run_id DESC, check_name")
+        sql = ("SELECT COUNT(*) AS runs, SUM(IIF(status = 'FAILED', 1, 0)) AS failed_runs, "
+               "SUM(IIF(status = 'WARNING', 1, 0)) AS warning_runs, SUM(rows_quarantined) AS rows_quarantined "
+               "FROM ai.vw_etl_status")
+        cols, rows = self.query(sql)
+        for c, v in zip(cols, rows[0]):
+            self.add(f"pipeline.{c}", v, "count", "ai.vw_etl_status", sql)
+        sql = "SELECT COUNT(*) AS dq_failed FROM ai.vw_dq_summary WHERE status = 'FAIL'"
+        self.add("pipeline.dq_failed", self.query(sql)[1][0][0], "count", "ai.vw_dq_summary", sql)
+
+        self.conn.close()
+        return {"run_id": self.run_id, "generated_at": self.generated_at, "period": self.period,
+                "notes": ["Application dates are simulated (docs/simulation.md); planted anomalies 2026-03, 2026-08.",
+                          "Outcome (TARGET) known at application time in monthly files (simplification, D-009)."],
+                "facts": self.facts, "tables": self.tables}
+
+
+def collect() -> Path:
+    data = Collector().collect()
+    out = REPORTS / data["run_id"]
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / "facts.json"
+    path.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
+    return path
+
+
+def latest_facts() -> Path:
+    runs = sorted(p for p in REPORTS.glob("2*/facts.json"))
+    if not runs:
+        raise SystemExit("facts.json yok: önce `python -m src.reporting collect`.")
+    return runs[-1]
+
+
+def load(path: Path | None = None) -> dict:
+    return json.loads((path or latest_facts()).read_text(encoding="utf-8"))

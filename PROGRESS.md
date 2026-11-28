@@ -2,7 +2,7 @@
 
 ## Şu an
 - Aktif faz: 6 – AI katmanı + Excel
-- Sıradaki adım: Faz 6b – src/reporting: collect (facts.json) + build_xlsx + verify_numbers
+- Sıradaki adım: Faz 6c – pptx/docx şablon + üretim (narrative {fact_id}), skill komutları (/monthly-review vb.), Power BI What-If sayfası, Gmail taslağı
 - Son güncelleme: 2026-11-28
 
 ## Fazlar
@@ -66,6 +66,7 @@ un_sql.ps1`
 
 ## Faz 6 notları
 - 12 ay yüklendi (load_id 2–13): toplam 307.511 satır / 24.825 temerrüt = kaynak. 2026-08 DQ WARNING (beklenen). Karantina 0.
+- 6b tamam: src/reporting – `collect` (ai.* → reports/<run_id>/facts.json; 270 olgu, 9 tablo, her olguda kaynak view + sorgu + run_id), `build --xlsx` (10 sayfa, Excel Tablosu, formülsüz; geçici dosya → verify → son dosya), `verify <dosya>`. verify: sayısal hücre facts değerine eşit, metindeki her sayı belirteci facts gösterimi (EN/TR) veya yöntem sabiti olmalı; formül yasak. Değiştirilmiş sayı/uydurma metin/formül testlerle yakalanıyor. pytest 45/45.
 - 6a tamam: sql/013 (9 ai view), 014 ai.usp_whatif_policy (+ credit_to_goods sınırı), 015 ai_reader rolü (SELECT ai + EXECUTE what-if).
 - claude_reader: şifre tools/set_secret.py --generate ile üretildi, sadece Credential Manager'da (servis credit-risk-analytics/claude_reader); login tools/create_reader_login.py (şifre parametreyle, dosyada yok). Sunucu rolü yok.
 - Analiz: `tools\query.ps1 "SELECT ..." [-Save konu]` → en fazla 200 satır; -Save → reports/_evidence/. Negatif test: clean/analytics/raw okuma ve yazma reddediliyor. pytest 35/35.
