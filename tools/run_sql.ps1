@@ -78,7 +78,7 @@ foreach ($s in $scripts) {
     }
 
     Write-Log "ÇALIŞIYOR ($state)  $($s.Name)"
-    $out = & sqlcmd @base -d master -i $s.FullName
+    $out = & sqlcmd @base -d master -v "DbName=$Database" -i $s.FullName   # scriptler USE [$(DbName)] kullanır
     $out | ForEach-Object { Add-Content -Path $log -Value "    $_" -Encoding UTF8 }
     if ($LASTEXITCODE -ne 0) {
         $out | Write-Host

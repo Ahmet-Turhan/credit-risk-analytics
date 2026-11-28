@@ -4,7 +4,7 @@
 --   * Sayım sütunları "1.0" biçiminde → INT'e doğrudan TRY_CAST başarısız olur, önce FLOAT.
 --   * days_registration ondalıklı gelebiliyor → yuvarlanarak INT.
 --   * 0–1 arası oranlar DECIMAL(9,6): 6 basamaktan sonrası yuvarlanır (analiz için yeterli).
-USE CreditRiskDW;
+USE [$(DbName)];
 GO
 IF OBJECT_ID(N'clean.application', N'U') IS NULL
 CREATE TABLE clean.application (

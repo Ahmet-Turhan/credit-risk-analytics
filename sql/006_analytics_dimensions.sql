@@ -1,7 +1,7 @@
 -- 006: Boyut tabloları + sabit oran bantları tablosu. Tekrar çalıştırılabilir.
 -- Kural: her boyutta key = 0 → 'Unknown' (fact'te boş anahtar olmaz). İstisna: dim_date (aşağıda).
 -- Kategorik boyutların diğer değerleri analytics.usp_refresh_dimensions ile eklenir (Faz 4).
-USE CreditRiskDW;
+USE [$(DbName)];
 GO
 
 /* ---------- Tarih boyutu ----------

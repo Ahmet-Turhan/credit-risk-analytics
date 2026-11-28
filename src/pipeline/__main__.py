@@ -1,0 +1,78 @@
+"""Komut satırı (PLAN 7.2):
+  python -m src.pipeline release-next   sıradaki dosyayı pending → inbox
+  python -m src.pipeline run            inbox'taki dosyaları işler
+  python -m src.pipeline status         son yüklemeler
+  python -m src.pipeline notify-test    test uyarısı (Faz 7'ye kadar sadece log)
+"""
+from __future__ import annotations
+
+import shutil
+import sys
+from pathlib import Path
+
+from src.common.config import path as cfg_path
+from src.common.db import connect
+from . import files
+
+
+def _order(p: Path) -> tuple:
+    # history her zaman önce, sonra aylar sırayla
+    return (0, "") if p.name == files.HISTORY_NAME else (1, p.name)
+
+
+def release_next() -> int:
+    pending = sorted(cfg_path("pending").glob("applications_*.csv"), key=_order)
+    if not pending:
+        print("pending boş: yayınlanacak dosya yok.")
+        return 0
+    target = cfg_path("inbox") / pending[0].name
+    shutil.move(str(pending[0]), target)
+    print(f"Yayınlandı → {target.relative_to(cfg_path('inbox').parents[1])}")
+    return 0
+
+
+def run() -> int:
+    from .load import process_file
+    # .gitkeep gibi gizli dosyalar atlanır
+    inbox = sorted((p for p in cfg_path("inbox").iterdir() if p.is_file() and not p.name.startswith(".")),
+                   key=_order)
+    if not inbox:
+        print("inbox boş.")
+        return 0
+    results = [process_file(p) for p in inbox]
+    print("\nÖzet:")
+    for r in results:
+        print(f"  {r.status:<8} {r.file_name:<30} load_id={r.load_id} clean={r.rows_clean} "
+              f"karantina={r.rows_quarantined} {r.message[:120]}")
+    return 1 if any(r.status == "FAILED" for r in results) else 0
+
+
+def status() -> int:
+    with connect() as conn:
+        rows = conn.cursor().execute("""
+            SELECT TOP 15 run_id, load_id, file_name, period, status, failed_step, rows_in_file, rows_clean,
+                   rows_quarantined, default_rate_loaded, FORMAT(started_at, 'yyyy-MM-dd HH:mm')
+            FROM ops.etl_run_log ORDER BY run_id DESC""").fetchall()
+    print(f"{'run':>4} {'load':>5} {'file':<28} {'period':<8} {'status':<8} {'step':<12} "
+          f"{'rows':>7} {'clean':>7} {'quar':>5} {'def_rate':>8}  started")
+    for x in rows:
+        print(f"{x[0]:>4} {x[1] or '':>5} {x[2]:<28} {x[3] or '':<8} {x[4]:<8} {x[5] or '':<12} "
+              f"{x[6] or '':>7} {x[7] or '':>7} {x[8] if x[8] is not None else '':>5} "
+              f"{x[9] if x[9] is not None else '':>8}  {x[10]}")
+    return 0
+
+
+def notify_test() -> int:
+    from .load import Result
+    from . import notify
+    notify.alert(Result(file_name="TEST", status="WARNING", message="notify-test"))
+    return 0
+
+
+COMMANDS = {"release-next": release_next, "run": run, "status": status, "notify-test": notify_test}
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd not in COMMANDS:
+        sys.exit(__doc__)
+    sys.exit(COMMANDS[cmd]())

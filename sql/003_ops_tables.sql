@@ -1,5 +1,5 @@
 -- 003: İzleme (ops) tabloları. Tekrar çalıştırılabilir.
-USE CreditRiskDW;
+USE [$(DbName)];
 GO
 
 -- Script sürümleri: tools/run_sql.ps1 yazar

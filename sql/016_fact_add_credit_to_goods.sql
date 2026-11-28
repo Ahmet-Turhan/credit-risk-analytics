@@ -2,7 +2,7 @@
 -- Neden: kredi/gelir ve taksit/gelir bantları lift 1,25'e ulaşmıyor; kredi/mal fiyatı en üst bantta ~1,58.
 -- 007 değiştirilmedi (uygulanmış script); değişiklik ayrı göç (migration) scripti olarak eklendi.
 -- Tekrar çalıştırılabilir.
-USE CreditRiskDW;
+USE [$(DbName)];
 GO
 IF COL_LENGTH(N'analytics.fact_application', N'credit_to_goods') IS NULL
     ALTER TABLE analytics.fact_application ADD credit_to_goods DECIMAL(10,4) NULL;   -- mal fiyatı boşsa boş (döner krediler)

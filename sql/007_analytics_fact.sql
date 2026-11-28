@@ -1,6 +1,6 @@
 -- 007: Olay tablosu (1 satır = 1 başvuru). Clustered columnstore: analitik sorgularda hızlı ve sıkıştırılmış.
 -- analytics.usp_build_fact doldurur (Faz 4). Tekrar çalıştırılabilir.
-USE CreditRiskDW;
+USE [$(DbName)];
 GO
 IF OBJECT_ID(N'analytics.fact_application', N'U') IS NULL
 CREATE TABLE analytics.fact_application (

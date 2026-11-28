@@ -1,0 +1,27 @@
+# Proje ayarları. ŞİFRE YOK (gizli bilgiler Windows Credential Manager'da).
+# Ortam değişkeni CRA_DATABASE veritabanı adını geçersiz kılar (testler: CreditRiskDW_test).
+
+[database]
+server = "localhost"
+database = "CreditRiskDW"
+driver = "ODBC Driver 18 for SQL Server"
+
+[paths]
+pending = "data/pending"
+inbox = "data/inbox"
+archive = "data/archive"
+rejected = "data/rejected"
+logs = "logs"
+
+[pipeline]
+version = "0.3.0"
+chunk_size = 10000                 # raw'a parça başına satır
+monthly_min_rows = 5000            # D-010
+monthly_max_rows = 25000
+history_min_rows = 100000
+history_max_rows = 200000
+history_period = ["2024-12-01", "2025-11-30"]
+max_quarantine_rate = 0.05         # > %5 → dosya FAILED, yükleme geri alınır
+min_period_date_share = 0.95       # dosyadaki tarihlerin en az %95'i dönem içinde olmalı
+outlier_income_limit = 1000000     # üstü is_outlier_income = 1 (p99.9 ≈ 900.000)
+zscore_warn = 2.0                  # ayın temerrüt oranı |z| > 2 → WARNING

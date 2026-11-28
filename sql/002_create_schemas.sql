@@ -1,5 +1,5 @@
 -- 002: Katman şemaları (D-005, D-021). Tekrar çalıştırılabilir.
-USE CreditRiskDW;
+USE [$(DbName)];
 GO
 -- CREATE SCHEMA batch'teki tek komut olmalı → dinamik SQL
 IF SCHEMA_ID(N'raw')       IS NULL EXEC (N'CREATE SCHEMA [raw]');

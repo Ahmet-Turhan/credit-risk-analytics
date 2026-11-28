@@ -1,6 +1,6 @@
 -- 004: Ham katman. CSV'nin birebir kopyası; tüm sütunlar metin, sadece INSERT.
 -- Sütun listesi config/schema_application.json ile aynı (Kaggle sırası, küçük harf).
-USE CreditRiskDW;
+USE [$(DbName)];
 GO
 IF OBJECT_ID(N'raw.application', N'U') IS NULL
 CREATE TABLE raw.application (

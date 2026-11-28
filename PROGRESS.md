@@ -1,8 +1,8 @@
 # PROGRESS – Credit Risk Analytics
 
 ## Şu an
-- Aktif faz: 3 – Yükleme hattı
-- Sıradaki adım: src/common (config, DB bağlantısı, log) → src/pipeline (release-next, run) + sql/008, 010 + testler
+- Aktif faz: 4 – Analitik katman
+- Sıradaki adım: sql/009 (usp_refresh_dimensions, usp_build_ratio_bands, usp_build_fact) + bantlama yöntemi kararı (credit_to_goods) + 012 Power BI view'ları + DATA_DICTIONARY.md
 - Son güncelleme: 2026-11-28
 
 ## Fazlar
@@ -10,7 +10,7 @@
 - [x] 0 – Ortam (check_secrets hook'u hariç → Faz 8 öncesi zorunlu)
 - [x] 1 – Veritabanı temeli
 - [x] 2 – Veri profili + simülasyon
-- [ ] 3 – Yükleme hattı
+- [x] 3 – Yükleme hattı
 - [ ] 4 – Analitik katman
 - [ ] 5 – Power BI
 - [ ] 6 – AI katmanı + Excel
@@ -44,6 +44,16 @@ un_sql.ps1`
 - 016 çalıştı (fact'e credit_to_goods + bant). pytest 5/5.
 - Faz 4/6 notu: 6 aylık örneklem std ile z-skoru gürültüde |z|≈3 üretti (2025-11, 2025-12) → oranlarda binom std önerisi.
 - Faz 4 notu: credit_to_goods değerlerinin çoğu tam 1,0 → decile sınırları çakışıyor; bantlama yöntemi Faz 4'te kararlaştırılacak.
+
+## Faz 3 notları
+- Komutlar: `python -m src.pipeline release-next | run | status | notify-test` (Mail B Faz 7'de; şimdilik log).
+- Akış: ad → hash (SKIPPED) → ön kontrol → [tek transaction: eski yüklemeyi geri al (aynı ad) → raw → 008 clean → (Faz 4 adımları, varsa) → 010 DQ] → arşiv. Hata → tüm veri geri alınır, ops kayıtları kalır, dosya rejected/ + .reason.txt.
+- sql/008 ÜRETİLİR: `tools/gen_clean_proc.py` (kaynak config/schema_application.json). Elle düzenleme yok.
+- Scriptler `USE [$(DbName)]` kullanır (run_sql -Database ile verilir). SSMS'te açarken: Query → SQLCMD Mode + `:setvar DbName CreditRiskDW`.
+- Test DB: `CreditRiskDW_test` (testler her çalışmada boşaltır; conftest CRA_DATABASE ile zorlar). Kurulum: `run_sql.ps1 -Database CreditRiskDW_test -SkipBackup`.
+- Ayarlar: config/settings.toml (eşikler: karantina %5, uç gelir 1.000.000, z 2,0 binom).
+- pytest 26/26. History yüklendi: load_id=1, 151.442 satır, karantina 0, DQ PASS; sayılar kaynak dosyayla birebir.
+- Not: ilk çalıştırmada inbox/.gitkeep işlendi (etl_run_log run_id=2, FAILED). Kod düzeltildi (gizli dosyalar atlanır).
 
 ## Karar kaydı
 Tam liste ve gerekçeler: docs/PLAN.md Bölüm 2.
@@ -80,6 +90,7 @@ Tam liste ve gerekçeler: docs/PLAN.md Bölüm 2.
 - `claude -p` + Gmail bağlantısı (Faz 7)
 
 ## Oturum notları
+- 2026-11-28: Faz 3 tamamlandı (common, pipeline, 008/010, test DB, history yüklendi).
 - 2026-11-28: Faz 2 tamamlandı (profil, simülasyon, docs/simulation.md, 016).
 - 2026-11-28: Faz 1 tamamlandı (DB, şemalar, tablolar, rollback yordamı, run_sql/backup araçları).
 - 2026-11-28: Planlama tamamlandı ve onaylandı. Gmail gönderme onay ayarı (~/.claude/settings.json) yapıldı, test taslağı oluşturuldu. MSSQLSERVER01 Manual + durduruldu. Faz 0 başladı.

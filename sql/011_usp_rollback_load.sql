@@ -1,7 +1,7 @@
 -- 011: Bir yüklemeyi tüm katmanlardan geri alır (D-011: aynı ad + farklı içerik / düzeltilmiş dosya).
 -- Hepsi tek transaction: ya tamamı silinir ya hiçbiri. etl_run_log geçmiş olarak kalır.
 -- Kullanım: EXEC ops.usp_rollback_load @load_id = 5;   (önce tools/backup_db.ps1)
-USE CreditRiskDW;
+USE [$(DbName)];
 GO
 CREATE OR ALTER PROCEDURE ops.usp_rollback_load
     @load_id INT
