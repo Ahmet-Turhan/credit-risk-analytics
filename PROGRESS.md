@@ -1,8 +1,8 @@
 # PROGRESS – Credit Risk Analytics
 
 ## Şu an
-- Aktif faz: 6 – AI katmanı + Excel
-- Sıradaki adım: Ahmet incelemesi (Power BI What-If sayfası + sunum/rapor/Excel + Gmail taslağı) → Faz 6 kapanış → Faz 7 (Görev Zamanlayıcı, Mail B, claude -p testi)
+- Aktif faz: 7 – Otomasyon + Mail B
+- Sıradaki adım: Faz 7 planı – 👤 Gmail uygulama şifresi + set_secret.ps1 gmail · src/pipeline/notify (Mail B, ekli) · Görev Zamanlayıcı kayıtları · claude -p testi
 - Son güncelleme: 2026-11-28
 
 ## Fazlar
@@ -13,7 +13,7 @@
 - [x] 3 – Yükleme hattı
 - [x] 4 – Analitik katman
 - [x] 5 – Power BI (PDF/PNG dışa aktarma Faz 8'de, What-If sayfası Faz 6'da)
-- [ ] 6 – AI katmanı + Excel
+- [x] 6 – AI katmanı + Excel
 - [ ] 7 – Otomasyon + Mail B
 - [ ] 8 – GitHub yayını
 - [ ] 9 – Genişleme
@@ -70,6 +70,7 @@ un_sql.ps1`
 - 6c: src/reporting narrative (yer tutucu doldurma + elle sayı lint), build_pptx (10 slayt, yerel grafikler, kaynak notu), build_docx (+PDF, Word), labels EN/TR, pp birimi. İlk run 20261128_231927: anlatı Claude, kök neden kanıtı reports/_evidence/*anomaly_root_cause. Slaytlar PNG'ye aktarılıp gözle kontrol edildi.
 - 6c: .claude/skills: monthly-review, kpi-summary, segment-risk, anomaly-check, what-if, pipeline-status, report-tr, report-mail. Gmail TASLAĞI oluşturuldu (3 ek: PDF, PPTX, XLSX), gönderilmedi. pytest 47/47.
 - Ahmet incelemesi sonrası: What-If eğri grafikleri sınır filtresinden etkilenmez (page.json visualInteractions NoFilter); pptx grafik etiketleri Python'da metin (nokta, 2 ondalık), eksen '0%' veya gizli → tablolarla tutarlı; docx/PDF'te ondalık virgül yok (tarandı).
+- 2026-11-29: Faz 6 kapandı. Hatalı iki Gmail taslağı (Ahmet onayıyla) silindi; dosya yollarını yazan tek taslak oluşturuldu ve get_draft ile doğrulandı. Türkçe rapor şimdilik istenmedi.
 - Gmail eki: Gmail bağlantısı dosya referansı eklerini sessizce düşürüyor (2 deneme, get_draft ile doğrulandı). Taslaklar ek içermiyor. Ekli gönderim → Mail B (Faz 7).
 - Bilinen: Power BI tablo/eksen ondalık ayırıcıları Windows bölgesel ayarını izler.
 - 6b tamam: src/reporting – `collect` (ai.* → reports/<run_id>/facts.json; 270 olgu, 9 tablo, her olguda kaynak view + sorgu + run_id), `build --xlsx` (10 sayfa, Excel Tablosu, formülsüz; geçici dosya → verify → son dosya), `verify <dosya>`. verify: sayısal hücre facts değerine eşit, metindeki her sayı belirteci facts gösterimi (EN/TR) veya yöntem sabiti olmalı; formül yasak. Değiştirilmiş sayı/uydurma metin/formül testlerle yakalanıyor. pytest 45/45.
@@ -122,12 +123,14 @@ Tam liste ve gerekçeler: docs/PLAN.md Bölüm 2.
 | D-028 | 2026-11-28 | Anomali görüntü işareti |z|>3 (DQ uyarısı 2 kalır) |
 | D-029 | 2026-11-28 | Anomali referansı işaretli ayları dışlar (tablo + yordam) |
 | D-030 | 2026-11-28 | claude_reader şifresi araçla rastgele üretilir (kimse görmez); what-if'e credit_to_goods sınırı eklendi |
+| D-031 | 2026-11-29 | Mail A (Gmail bağlantısı) ek taşıyamıyor → taslak sadece metin + dosya yolu; ekli raporlar Mail B (Python) |
 
 ## Açık riskler / sorular
 - PBIP önizleme ayarı (Faz 5)
 - `claude -p` + Gmail bağlantısı (Faz 7)
 
 ## Oturum notları
+- 2026-11-29: Faz 6 tamamlandı (ai katmanı, what-if, claude_reader, facts/verify, xlsx/pptx/docx/PDF, skills, Gmail taslağı).
 - 2026-11-28: Faz 5 tamamlandı (PBIP üretici, 5 sayfa, 019/020, İngilizce mesajlar).
 - 2026-11-28: Faz 4 tamamlandı (009, 012, DATA_DICTIONARY, fact dolduruldu).
 - 2026-11-28: Faz 3 tamamlandı (common, pipeline, 008/010, test DB, history yüklendi).
