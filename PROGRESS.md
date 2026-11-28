@@ -53,7 +53,7 @@ un_sql.ps1`
 - Test DB: `CreditRiskDW_test` (testler her çalışmada boşaltır; conftest CRA_DATABASE ile zorlar). Kurulum: `run_sql.ps1 -Database CreditRiskDW_test -SkipBackup`.
 - Ayarlar: config/settings.toml (eşikler: karantina %5, uç gelir 1.000.000, z 2,0 binom).
 - pytest 26/26. History yüklendi: load_id=1, 151.442 satır, karantina 0, DQ PASS; sayılar kaynak dosyayla birebir.
-- Not: ilk çalıştırmada inbox/.gitkeep işlendi (etl_run_log run_id=2, FAILED). Kod düzeltildi (gizli dosyalar atlanır).
+- Not: ilk çalıştırmada inbox/.gitkeep işlendi (run_id=2). Kod düzeltildi; kayıt Ahmet onayıyla sql/017 ile silindi (öncesinde yedek).
 
 ## Karar kaydı
 Tam liste ve gerekçeler: docs/PLAN.md Bölüm 2.
