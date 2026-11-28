@@ -2,7 +2,7 @@
 
 ## Şu an
 - Aktif faz: 6 – AI katmanı + Excel
-- Sıradaki adım: Faz 6a – 013 ai view'ları + 014 what-if + 015 claude_reader (şifre Credential Manager) + query aracı
+- Sıradaki adım: Faz 6b – src/reporting: collect (facts.json) + build_xlsx + verify_numbers
 - Son güncelleme: 2026-11-28
 
 ## Fazlar
@@ -66,6 +66,10 @@ un_sql.ps1`
 
 ## Faz 6 notları
 - 12 ay yüklendi (load_id 2–13): toplam 307.511 satır / 24.825 temerrüt = kaynak. 2026-08 DQ WARNING (beklenen). Karantina 0.
+- 6a tamam: sql/013 (9 ai view), 014 ai.usp_whatif_policy (+ credit_to_goods sınırı), 015 ai_reader rolü (SELECT ai + EXECUTE what-if).
+- claude_reader: şifre tools/set_secret.py --generate ile üretildi, sadece Credential Manager'da (servis credit-risk-analytics/claude_reader); login tools/create_reader_login.py (şifre parametreyle, dosyada yok). Sunucu rolü yok.
+- Analiz: `tools\query.ps1 "SELECT ..." [-Save konu]` → en fazla 200 satır; -Save → reports/_evidence/. Negatif test: clean/analytics/raw okuma ve yazma reddediliyor. pytest 35/35.
+- İlk what-if: credit_to_goods > 1,25 red → onay %86,4, temerrüt %8,07 → %7,43, temerrütlerin %20,5'i önlenir.
 - sql/021 (D-029): analytics.anomaly_monthly + usp_build_anomaly_monthly (işaretli aylar referans dışı); 010 z-skorunu buradan okur; anomali view'ları 019'dan 021'e taşındı. İşaretler: 2026-03 revolving (z 29), 2026-08 high ctg (z 68) + default (z 4,3) + 2 karışım yan etkisi. Yankı yok. pytest 31/31.
 
 ## Faz 5 notları
@@ -110,6 +114,7 @@ Tam liste ve gerekçeler: docs/PLAN.md Bölüm 2.
 | D-027 | 2026-11-28 | Power BI PBIP koddan üretilir (build_pbip.py); kartlar dil bağımsız metin ölçüsü |
 | D-028 | 2026-11-28 | Anomali görüntü işareti |z|>3 (DQ uyarısı 2 kalır) |
 | D-029 | 2026-11-28 | Anomali referansı işaretli ayları dışlar (tablo + yordam) |
+| D-030 | 2026-11-28 | claude_reader şifresi araçla rastgele üretilir (kimse görmez); what-if'e credit_to_goods sınırı eklendi |
 
 ## Açık riskler / sorular
 - PBIP önizleme ayarı (Faz 5)

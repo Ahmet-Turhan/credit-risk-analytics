@@ -259,3 +259,17 @@ Top 5 rows of `vw_pbi_segment_risk` by `risk_rank` (≥ 1,000 applications, Unkn
 | `applications` | Applications |
 | `default_rate` | Default rate |
 | `lift` | Lift vs overall |
+
+## 4. AI layer (`ai` schema – read by `claude_reader` via `tools/query.ps1`, max 200 rows per query)
+| Object | Grain / rows | Notes |
+|---|---|---|
+| `ai.vw_kpi_overall` | 1 row | applications, defaults, default_rate, total_credit, credit_to_income_portfolio (SUM/SUM), revolving_share, first/last month, successful_loads, last_load_at |
+| `ai.vw_kpi_monthly` | 1 row per month | + high_credit_to_goods_share |
+| `ai.vw_segment_risk` | dimension × segment (~70) | = `analytics.vw_pbi_segment_risk` (gender/family status excluded) |
+| `ai.vw_segment_monthly` | month × dimension × segment (~570) | **filter by `year_month` / `dimension`**; contract type, income type, education, age band, credit-to-goods band; `share_of_month` for mix analysis |
+| `ai.vw_ratio_bands` | ratio × band (~27) | bounds, lift, `is_threshold_band` |
+| `ai.vw_product_compare` | 1 row per contract type | share, default rate, avg credit, portfolio ratios |
+| `ai.vw_anomaly_monthly` | month × metric (72) | from `analytics.anomaly_monthly` (D-029), incl. `ref_months` |
+| `ai.vw_etl_status` | last 200 runs | pipeline status |
+| `ai.vw_dq_summary` | last 200 checks | with file and period |
+| `ai.usp_whatif_policy` | 1 row | `@max_credit_to_income`, `@max_annuity_to_income`, `@max_credit_to_goods`, `@from_month`, `@to_month` → approval_rate, approved/rejected default rate, defaults_avoided, default_rate_improvement. Rejects rows with ratio **> limit**; rows with an empty ratio are not rejected by that rule (`rule_not_applicable`). |
