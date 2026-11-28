@@ -1,0 +1,146 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "821dda2a72ee083cec37",
+  "position": {
+    "x": 20,
+    "y": 476,
+    "z": 8000,
+    "width": 800,
+    "height": 230,
+    "tabOrder": 8000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DQ Check Result"
+                    }
+                  },
+                  "Property": "Run ID"
+                }
+              },
+              "queryRef": "DQ Check Result.Run ID",
+              "nativeQueryRef": "Run ID"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DQ Check Result"
+                    }
+                  },
+                  "Property": "Check Name"
+                }
+              },
+              "queryRef": "DQ Check Result.Check Name",
+              "nativeQueryRef": "Check Name"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DQ Check Result"
+                    }
+                  },
+                  "Property": "Severity"
+                }
+              },
+              "queryRef": "DQ Check Result.Severity",
+              "nativeQueryRef": "Severity"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DQ Check Result"
+                    }
+                  },
+                  "Property": "Status"
+                }
+              },
+              "queryRef": "DQ Check Result.Status",
+              "nativeQueryRef": "Status"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DQ Check Result"
+                    }
+                  },
+                  "Property": "Metric Value"
+                }
+              },
+              "queryRef": "DQ Check Result.Metric Value",
+              "nativeQueryRef": "Metric Value"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DQ Check Result"
+                    }
+                  },
+                  "Property": "Detail"
+                }
+              },
+              "queryRef": "DQ Check Result.Detail",
+              "nativeQueryRef": "Detail"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "DQ Check Result"
+                  }
+                },
+                "Property": "Run ID"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Data quality checks'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

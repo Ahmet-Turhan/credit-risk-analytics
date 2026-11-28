@@ -1,0 +1,316 @@
+table Applications
+	lineageTag: 02312ae0-dd54-546f-99eb-747d52c64ea2
+
+	column 'Sk ID Curr'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: d4227271-f7e1-52d2-b21c-bbdaeb3d3864
+		summarizeBy: none
+		sourceColumn: sk_id_curr
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Load ID'
+		dataType: int64
+		isHidden
+		lineageTag: 1b586ce0-eff9-5ba2-beb3-85aea274ed78
+		summarizeBy: none
+		sourceColumn: load_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Date Key'
+		dataType: int64
+		isHidden
+		lineageTag: 1d4a9143-a7f5-5b61-afb0-b14f7416c0d0
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Contract Type Key'
+		dataType: int64
+		isHidden
+		lineageTag: 571786d4-9b74-540b-97c6-4d124e51e4b0
+		summarizeBy: none
+		sourceColumn: contract_type_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Income Type Key'
+		dataType: int64
+		isHidden
+		lineageTag: 6cb4bcdb-abc3-5c8a-8f62-bb157b13dc43
+		summarizeBy: none
+		sourceColumn: income_type_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Education Key'
+		dataType: int64
+		isHidden
+		lineageTag: 8e358a0b-add5-5ce5-8bd7-d3f813828e31
+		summarizeBy: none
+		sourceColumn: education_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Family Status Key'
+		dataType: int64
+		isHidden
+		lineageTag: cff2e67b-7470-51da-9334-4f127f4b194b
+		summarizeBy: none
+		sourceColumn: family_status_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Occupation Key'
+		dataType: int64
+		isHidden
+		lineageTag: 5fe56845-143b-5ed8-90fc-8002d5984d3e
+		summarizeBy: none
+		sourceColumn: occupation_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Gender Key'
+		dataType: int64
+		isHidden
+		lineageTag: 2483b4ed-e16f-5964-a060-15025c71d3ec
+		summarizeBy: none
+		sourceColumn: gender_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Region Rating Key'
+		dataType: int64
+		isHidden
+		lineageTag: 3dc796b9-ca7c-5614-a7b5-22d69a39e8be
+		summarizeBy: none
+		sourceColumn: region_rating_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Age Band Key'
+		dataType: int64
+		isHidden
+		lineageTag: caad23d6-e534-55d4-93af-8ea0ae133d5c
+		summarizeBy: none
+		sourceColumn: age_band_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Credit To Income Band'
+		dataType: int64
+		isHidden
+		lineageTag: 7f3a689b-60e0-5c95-abc4-effe51fbaf39
+		summarizeBy: none
+		sourceColumn: credit_to_income_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Annuity To Income Band'
+		dataType: int64
+		isHidden
+		lineageTag: a133353c-8219-5200-9830-21c7325b5e27
+		summarizeBy: none
+		sourceColumn: annuity_to_income_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Credit To Goods Band'
+		dataType: int64
+		isHidden
+		lineageTag: 89619c4e-f5ba-5c5d-a95c-3485b58b7dc6
+		summarizeBy: none
+		sourceColumn: credit_to_goods_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Is Default'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: b028128b-65c1-5a5b-9fdd-d08ed14809dd
+		summarizeBy: none
+		sourceColumn: is_default
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Amt Income Total'
+		dataType: decimal
+		formatString: #,0
+		isHidden
+		lineageTag: 1b0cbd17-0383-59ba-8226-27fd4916cba3
+		summarizeBy: none
+		sourceColumn: amt_income_total
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Amt Credit'
+		dataType: decimal
+		formatString: #,0
+		isHidden
+		lineageTag: 5dce1ee5-d812-5709-b0f4-6c92f111e157
+		summarizeBy: none
+		sourceColumn: amt_credit
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Amt Annuity'
+		dataType: decimal
+		formatString: #,0
+		isHidden
+		lineageTag: eb06e015-ef02-5e28-8f65-daa6715a7b5e
+		summarizeBy: none
+		sourceColumn: amt_annuity
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Amt Goods Price'
+		dataType: decimal
+		formatString: #,0
+		isHidden
+		lineageTag: d12d375e-c0aa-5dea-9846-bc7687855c96
+		summarizeBy: none
+		sourceColumn: amt_goods_price
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Credit To Income'
+		dataType: double
+		formatString: 0.0000
+		isHidden
+		lineageTag: 89bdefd5-159f-5446-b9cb-aff44310dfd0
+		summarizeBy: none
+		sourceColumn: credit_to_income
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Annuity To Income'
+		dataType: double
+		formatString: 0.0000
+		isHidden
+		lineageTag: b8e7edba-44e2-58fd-b94d-68bf87991525
+		summarizeBy: none
+		sourceColumn: annuity_to_income
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Credit To Goods'
+		dataType: double
+		formatString: 0.0000
+		isHidden
+		lineageTag: 96142b4e-83ae-586a-aa43-91f37d580a15
+		summarizeBy: none
+		sourceColumn: credit_to_goods
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Age Years'
+		dataType: double
+		formatString: 0.0000
+		isHidden
+		lineageTag: 91d5e8a0-f001-5908-8f42-0a708405619d
+		summarizeBy: none
+		sourceColumn: age_years
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Employment Years'
+		dataType: double
+		formatString: 0.0000
+		isHidden
+		lineageTag: 24a534b2-0d50-5b28-963b-477626b2fe9d
+		summarizeBy: none
+		sourceColumn: employment_years
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Is Employment Unknown'
+		dataType: boolean
+		isHidden
+		lineageTag: 6735278d-20f1-54da-96cd-eedbe9e63695
+		summarizeBy: none
+		sourceColumn: is_employment_unknown
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Is Outlier Income'
+		dataType: boolean
+		isHidden
+		lineageTag: d21fffab-32a4-5b16-878b-640f4c286a55
+		summarizeBy: none
+		sourceColumn: is_outlier_income
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Ext Source 1'
+		dataType: double
+		formatString: 0.0000
+		isHidden
+		lineageTag: 1bad2968-b81b-5e08-bc06-7f4529ec417d
+		summarizeBy: none
+		sourceColumn: ext_source_1
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Ext Source 2'
+		dataType: double
+		formatString: 0.0000
+		isHidden
+		lineageTag: d8519ac0-bf7d-5d88-a85b-40e2aa2530d9
+		summarizeBy: none
+		sourceColumn: ext_source_2
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Ext Source 3'
+		dataType: double
+		formatString: 0.0000
+		isHidden
+		lineageTag: 2777f772-c3a7-5f0b-87c5-0c51d63225f9
+		summarizeBy: none
+		sourceColumn: ext_source_3
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Cnt Children'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 637a6f57-e93f-5c1b-8ac2-10da30d99435
+		summarizeBy: none
+		sourceColumn: cnt_children
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Flag Own Car'
+		dataType: boolean
+		isHidden
+		lineageTag: a01fd953-2e1e-51fd-aca2-a75ac6336c62
+		summarizeBy: none
+		sourceColumn: flag_own_car
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Flag Own Realty'
+		dataType: boolean
+		isHidden
+		lineageTag: 15187276-bec3-5571-935d-bcc6de9c88e3
+		summarizeBy: none
+		sourceColumn: flag_own_realty
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Applications = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="analytics",Item="vw_pbi_fact_application"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,30 @@
+table 'Contract Type'
+	lineageTag: 866e70f5-57a5-54e9-a5bb-a66531442be5
+
+	column 'Contract Type Key'
+		dataType: int64
+		isHidden
+		lineageTag: ed371545-859c-5ddd-9fe2-bfbaaab6d0a1
+		summarizeBy: none
+		sourceColumn: contract_type_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Contract Type'
+		dataType: string
+		lineageTag: 6981c034-dae1-5459-8d56-e4f6efa26ace
+		summarizeBy: none
+		sourceColumn: contract_type
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Contract Type' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="analytics",Item="vw_pbi_dim_contract_type"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

@@ -198,3 +198,64 @@ One row per pipeline run (Pipeline & Data Quality page).
 | `file_name` | Input file |
 | `reason_code` | MISSING_ID, INVALID_ID, DUPLICATE_IN_FILE, DUPLICATE_EXISTING, INVALID_TARGET, INVALID_DATE, INVALID_AMOUNT, INVALID_AGE, INVALID_TYPE |
 | `rows_quarantined` | Rows with this reason |
+
+### analytics.vw_pbi_anomaly_monthly
+Month × metric, computed in SQL (D-026). Reference = previous 6 months pooled; empty until 6 prior months exist.
+| Column | Description |
+|---|---|
+| `month_start` | First day of month → `vw_pbi_dim_date` |
+| `year_month` | `YYYY-MM` |
+| `metric` | `default_rate`, `revolving_share`, `high_credit_to_goods_share` (credit_to_goods band 5, >1.25) |
+| `applications` | Applications in month (n) |
+| `events` | Count of the event (defaults / revolving loans / high credit-to-goods) |
+| `value` | `events / applications` |
+| `ref_value_6m` | Pooled rate of previous 6 months |
+| `z_score` | `(value − ref) / sqrt(ref(1−ref)/n)` |
+| `is_anomaly` | 1 = `|z| > 3` (DQ warning uses 2; display flag uses 3 to limit false alarms across 3 metrics × many months) |
+
+### analytics.vw_pbi_anomaly_flags
+Only flagged rows of `vw_pbi_anomaly_monthly`.
+| Column | Description |
+|---|---|
+| `year_month` | `YYYY-MM` |
+| `metric` | Metric name |
+| `value` | Month value |
+| `ref_value_6m` | Reference value |
+| `z_score` | z-score |
+
+### analytics.vw_pbi_segment_risk
+All loaded data, one row per dimension × segment. Gender and family status excluded (D-019).
+| Column | Description |
+|---|---|
+| `dimension` | Contract type, Income type, Education, Occupation, Region rating, Age band, Credit to income, Annuity to income, Credit to goods |
+| `segment` | Segment / band label |
+| `sort_order` | Logical order (band number, education order, …) |
+| `applications` | Applications |
+| `defaults` | Defaults |
+| `default_rate` | `defaults / applications` |
+| `lift` | `default_rate / overall default_rate` |
+| `is_small_sample` | `Yes` = fewer than 1,000 applications (text, locale-independent) |
+| `risk_rank` | Rank by default rate among segments with ≥ 1,000 applications (Unknown excluded); 1 = riskiest |
+| `display_rank` | Table order: adequate samples first (default rate descending), small samples last |
+
+### analytics.vw_pbi_ratio_threshold
+One row per ratio: first fixed band where lift ≥ 1.25 with ≥ 1,000 applications (D-007).
+| Column | Description |
+|---|---|
+| `ratio` | Credit to income / Annuity to income / Credit to goods |
+| `has_threshold` | `Yes` = a band reaches lift 1.25 (text) |
+| `threshold_band_no` | First band reaching it |
+| `threshold_label` | Band label, or "No band reaches lift 1.25" |
+| `threshold_lift` | Lift of that band |
+| `max_lift` | Highest band lift for the ratio |
+
+### analytics.vw_pbi_top_segments
+Top 5 rows of `vw_pbi_segment_risk` by `risk_rank` (≥ 1,000 applications, Unknown excluded).
+| Column | Description |
+|---|---|
+| `risk_rank` | 1 = riskiest |
+| `dimension` | Dimension name |
+| `segment` | Segment label |
+| `applications` | Applications |
+| `default_rate` | Default rate |
+| `lift` | Lift vs overall |

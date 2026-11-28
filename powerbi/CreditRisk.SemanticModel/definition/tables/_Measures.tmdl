@@ -1,0 +1,164 @@
+table _Measures
+	lineageTag: cd07d743-df9b-5c2d-b0a5-105c7cc3018e
+
+	measure 'Total Applications' = COUNTROWS(Applications)
+		formatString: #,0
+		displayFolder: Core
+		lineageTag: fd22b59b-d45b-5712-9f76-43457d126217
+
+	measure Defaults = SUM(Applications[Is Default])
+		formatString: #,0
+		displayFolder: Core
+		lineageTag: fe73d15c-b9ba-5887-8838-eb147adb7558
+
+	measure 'Default Rate' = DIVIDE([Defaults], [Total Applications])
+		formatString: 0.00%
+		displayFolder: Core
+		lineageTag: 8a666d7d-db65-5b07-884a-f9af5bda5e6f
+
+	measure 'Total Credit' = SUM(Applications[Amt Credit])
+		formatString: #,0
+		displayFolder: Core
+		lineageTag: 1ed678f9-71f2-5a35-bc29-71c154cf7617
+
+	measure 'Overall Default Rate' = CALCULATE([Default Rate], ALLEXCEPT(Applications, 'Date'))
+		formatString: 0.00%
+		displayFolder: Core
+		lineageTag: edc62eef-2879-5218-95dd-7578da08bd2f
+
+	measure Lift = DIVIDE([Default Rate], [Overall Default Rate])
+		formatString: 0.00
+		displayFolder: Core
+		lineageTag: ad1f9f70-7def-5c31-830a-09a0cb6f2dbe
+
+	measure 'Small Sample' = IF([Total Applications] < 1000, "Small sample (<1,000)")
+		displayFolder: Core
+		lineageTag: a3293fd6-4908-54ef-bf87-549a7fe8231a
+
+	measure 'Period Avg Default Rate' = IF(NOT ISBLANK([Default Rate]), CALCULATE([Default Rate], ALLSELECTED('Date')))
+		formatString: 0.00%
+		displayFolder: Core
+		lineageTag: adf5cc09-fb74-5fb0-80db-ee0b8ba5f5dc
+
+	measure 'Bar Color' = IF([Total Applications] < 1000, "#B8C2D0", "#2E66B0")
+		displayFolder: Format
+		lineageTag: 9b6d3348-f033-5f26-9fbb-f25359c4895b
+
+	measure 'Sort Key' = IF([Total Applications] < 1000, [Default Rate] - 1, [Default Rate])
+		formatString: 0.0000
+		displayFolder: Format
+		lineageTag: d5ad3282-b96e-52ba-bb4e-bbca35dce5cc
+
+	measure 'Credit to Income (Portfolio)' = DIVIDE(SUM(Applications[Amt Credit]), SUM(Applications[Amt Income Total]))
+		formatString: 0.00
+		displayFolder: Ratios
+		lineageTag: 23a405c4-4fc8-55d6-95f0-9bf8ee931415
+
+	measure 'Revolving Share' = DIVIDE(CALCULATE([Total Applications], 'Contract Type'[Contract Type] = "Revolving loans"), [Total Applications])
+		formatString: 0.00%
+		displayFolder: Ratios
+		lineageTag: 9a6b55f6-cc81-535b-8e82-1f3ae66a10ab
+
+	measure 'Period Avg Revolving Share' = IF(NOT ISBLANK([Revolving Share]), CALCULATE([Revolving Share], ALLSELECTED('Date')))
+		formatString: 0.00%
+		displayFolder: Ratios
+		lineageTag: 8df22200-65a0-5df2-ad9f-e7cc2d126eba
+
+	measure 'High Credit to Goods Share' = DIVIDE(CALCULATE([Total Applications], Applications[Credit To Goods Band] = 5), [Total Applications])
+		formatString: 0.00%
+		displayFolder: Ratios
+		lineageTag: bc157914-b8e6-55a6-8a5c-9c5571ffd589
+
+	measure 'Default Rate Cash' = CALCULATE([Default Rate], 'Contract Type'[Contract Type] = "Cash loans")
+		formatString: 0.00%
+		displayFolder: Ratios
+		lineageTag: 16a41d8d-d3bb-5f5b-90d1-d1b8d46cfddf
+
+	measure 'Default Rate Revolving' = CALCULATE([Default Rate], 'Contract Type'[Contract Type] = "Revolving loans")
+		formatString: 0.00%
+		displayFolder: Ratios
+		lineageTag: 79849da6-063c-5b67-bdee-3646dbe1dcc0
+
+	measure Runs = COUNTROWS('ETL Run Log')
+		formatString: #,0
+		displayFolder: DQ
+		lineageTag: db7bfed4-5ef8-5e12-847a-5e6f1fe224af
+
+	measure 'Total Applications Text' = FORMAT([Total Applications], "#,0", "en-US")
+		displayFolder: Display
+		lineageTag: bc7a72a7-e0e6-5c1a-add3-d31b5927c4a3
+
+	measure 'Default Rate Text' = FORMAT([Default Rate], "0.00%", "en-US")
+		displayFolder: Display
+		lineageTag: 2e9f171a-07a1-5687-9211-994854a30583
+
+	measure 'Defaults Text' = FORMAT([Defaults], "#,0", "en-US")
+		displayFolder: Display
+		lineageTag: eecc23b2-3b19-5265-bd83-65dba771c73b
+
+	measure 'Total Credit Text' = FORMAT([Total Credit] / 1e9, "#,0.0", "en-US") & "bn"
+		displayFolder: Display
+		lineageTag: 29fc5a5d-5624-50e1-b9fc-6e17ae0135e3
+
+	measure 'Revolving Share Text' = FORMAT([Revolving Share], "0.00%", "en-US")
+		displayFolder: Display
+		lineageTag: 3a45d5c6-1948-5a5b-89ef-035f6e0190b6
+
+	measure 'Default Rate Cash Text' = FORMAT([Default Rate Cash], "0.00%", "en-US")
+		displayFolder: Display
+		lineageTag: 1857d2b5-925b-55cc-acec-8d9c85b0a194
+
+	measure 'Default Rate Revolving Text' = FORMAT([Default Rate Revolving], "0.00%", "en-US")
+		displayFolder: Display
+		lineageTag: 71ebedce-e882-5bee-94ed-cafbfb6efc6f
+
+	measure 'High Credit to Goods Share Text' = FORMAT([High Credit to Goods Share], "0.00%", "en-US")
+		displayFolder: Display
+		lineageTag: b2e7e336-40e1-5305-944d-08990f58bdbd
+
+	measure 'Runs Text' = FORMAT([Runs] + 0, "#,0", "en-US")
+		displayFolder: Display
+		lineageTag: 8bb66eda-abaf-572a-a2c7-5c0355ffd91e
+
+	measure 'Failed Runs Text' = FORMAT([Failed Runs], "#,0", "en-US")
+		displayFolder: Display
+		lineageTag: bfc66e37-cbae-5539-90f7-0c38762a340a
+
+	measure 'Rows Loaded Text' = FORMAT([Rows Loaded] + 0, "#,0", "en-US")
+		displayFolder: Display
+		lineageTag: dfc2eec0-5cf9-5250-8804-715070d3856a
+
+	measure 'Rows Quarantined Text' = FORMAT([Rows Quarantined] + 0, "#,0", "en-US")
+		displayFolder: Display
+		lineageTag: 415c1137-c31e-5f71-9991-7df438d110f5
+
+	measure 'Failed Runs' = CALCULATE([Runs], 'ETL Run Log'[Status] = "FAILED") + 0
+		formatString: #,0
+		displayFolder: DQ
+		lineageTag: 81b59426-f77c-5987-bf70-030029db7fd2
+
+	measure 'Rows Loaded' = SUM('ETL Run Log'[Rows Clean])
+		formatString: #,0
+		displayFolder: DQ
+		lineageTag: 991c41be-e1cd-5dc0-ad14-12186af622c4
+
+	measure 'Rows Quarantined' = SUM('ETL Run Log'[Rows Quarantined])
+		formatString: #,0
+		displayFolder: DQ
+		lineageTag: 6d666428-6f8e-5980-b19c-8e7dfab8e6fe
+
+	measure 'Last Load' = "Last load: " & FORMAT(CALCULATE(MAX('ETL Run Log'[Finished At]), 'ETL Run Log'[Status] IN {"SUCCESS", "WARNING"}), "yyyy-mm-dd hh:nn")
+		displayFolder: DQ
+		lineageTag: 94714707-c72e-50a5-a7a7-a565fff26dd8
+
+	column Value
+		dataType: int64
+		isHidden
+		isNameInferred
+		lineageTag: d0942de1-43ed-53a9-abcb-3db08e897079
+		summarizeBy: none
+		sourceColumn: [Value]
+
+	partition _Measures = calculated
+		mode: import
+		source = ROW("Value", 0)

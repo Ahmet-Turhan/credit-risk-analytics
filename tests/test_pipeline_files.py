@@ -52,7 +52,7 @@ def test_column_order_mismatch(small_limits):
     cols = list(df.columns)
     cols[1], cols[2] = cols[2], cols[1]
     p = _write(small_limits, df[cols])
-    with pytest.raises(files.FileRejected, match="sırası"):
+    with pytest.raises(files.FileRejected, match="column order"):
         files.read_and_check(p, files.parse_period(p.name))
 
 

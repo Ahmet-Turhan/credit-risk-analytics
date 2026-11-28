@@ -1,0 +1,56 @@
+table 'Anomaly Flags'
+	lineageTag: 7bf65824-1bc7-5ffe-81df-7dbe187dc8af
+
+	column 'Year Month'
+		dataType: string
+		lineageTag: 6e0dae61-bff5-520f-98ed-19ef9b929a57
+		summarizeBy: none
+		sourceColumn: year_month
+
+		annotation SummarizationSetBy = Automatic
+
+	column Metric
+		dataType: string
+		lineageTag: 297dbeaa-a0b1-5462-9c32-4a258b11cee3
+		summarizeBy: none
+		sourceColumn: metric
+
+		annotation SummarizationSetBy = Automatic
+
+	column Value
+		dataType: double
+		formatString: 0.00%
+		lineageTag: ea223fe9-5ef0-5bda-8001-1cfd3a66b175
+		summarizeBy: none
+		sourceColumn: value
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Ref Value 6m'
+		dataType: double
+		formatString: 0.00%
+		lineageTag: 51f09362-7228-5ce3-8bed-b20b1533f945
+		summarizeBy: none
+		sourceColumn: ref_value_6m
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Z Score'
+		dataType: decimal
+		formatString: #,0
+		lineageTag: e88c44b1-7abe-558b-9f3a-daf0a3066c35
+		summarizeBy: none
+		sourceColumn: z_score
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Anomaly Flags' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="analytics",Item="vw_pbi_anomaly_flags"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

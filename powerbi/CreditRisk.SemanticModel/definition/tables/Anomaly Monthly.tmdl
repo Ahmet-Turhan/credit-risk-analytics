@@ -1,0 +1,92 @@
+table 'Anomaly Monthly'
+	lineageTag: c01d4b50-a6d1-52e0-93e3-3cc47547572b
+
+	column 'Month Start'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		isHidden
+		lineageTag: 45d9e321-5108-5d4c-95f2-e44558383208
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Year Month'
+		dataType: string
+		lineageTag: c0b1a9eb-52cf-5182-aef9-666de8f4b10d
+		summarizeBy: none
+		sourceColumn: year_month
+
+		annotation SummarizationSetBy = Automatic
+
+	column Metric
+		dataType: string
+		lineageTag: b98c926d-5efb-5a1e-866c-a4c6b6324774
+		summarizeBy: none
+		sourceColumn: metric
+
+		annotation SummarizationSetBy = Automatic
+
+	column Applications
+		dataType: int64
+		formatString: #,0
+		lineageTag: ebeddbdc-f472-5db7-b975-c4ae2be7a210
+		summarizeBy: none
+		sourceColumn: applications
+
+		annotation SummarizationSetBy = Automatic
+
+	column Events
+		dataType: int64
+		formatString: #,0
+		lineageTag: 8f3fb1bb-0127-5685-817a-828fe1ff1119
+		summarizeBy: none
+		sourceColumn: events
+
+		annotation SummarizationSetBy = Automatic
+
+	column Value
+		dataType: double
+		formatString: 0.00%
+		lineageTag: ed1c642e-ad42-542d-a99c-c3d5890b099b
+		summarizeBy: none
+		sourceColumn: value
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Ref Value 6m'
+		dataType: double
+		formatString: 0.00%
+		lineageTag: 13d6859b-98d4-5a64-9f2d-be8159977edd
+		summarizeBy: none
+		sourceColumn: ref_value_6m
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Z Score'
+		dataType: decimal
+		formatString: #,0
+		lineageTag: ab9aa967-e732-59d6-b788-45ebdcd69562
+		summarizeBy: none
+		sourceColumn: z_score
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Is Anomaly'
+		dataType: boolean
+		lineageTag: 79062731-8d7b-5fef-8266-bdeaf71688c6
+		summarizeBy: none
+		sourceColumn: is_anomaly
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Anomaly Monthly' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="analytics",Item="vw_pbi_anomaly_monthly"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

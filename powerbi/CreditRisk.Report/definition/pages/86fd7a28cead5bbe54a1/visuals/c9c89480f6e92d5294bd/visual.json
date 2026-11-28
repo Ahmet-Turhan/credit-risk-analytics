@@ -1,0 +1,160 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "c9c89480f6e92d5294bd",
+  "position": {
+    "x": 20,
+    "y": 440,
+    "z": 7000,
+    "width": 1240,
+    "height": 266,
+    "tabOrder": 7000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Segment Risk"
+                    }
+                  },
+                  "Property": "Display Rank"
+                }
+              },
+              "queryRef": "Segment Risk.Display Rank",
+              "nativeQueryRef": "Display Rank"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Segment Risk"
+                    }
+                  },
+                  "Property": "Dimension"
+                }
+              },
+              "queryRef": "Segment Risk.Dimension",
+              "nativeQueryRef": "Dimension"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Segment Risk"
+                    }
+                  },
+                  "Property": "Segment"
+                }
+              },
+              "queryRef": "Segment Risk.Segment",
+              "nativeQueryRef": "Segment"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Segment Risk"
+                    }
+                  },
+                  "Property": "Applications"
+                }
+              },
+              "queryRef": "Segment Risk.Applications",
+              "nativeQueryRef": "Applications"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Segment Risk"
+                    }
+                  },
+                  "Property": "Default Rate"
+                }
+              },
+              "queryRef": "Segment Risk.Default Rate",
+              "nativeQueryRef": "Default Rate"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Segment Risk"
+                    }
+                  },
+                  "Property": "Lift"
+                }
+              },
+              "queryRef": "Segment Risk.Lift",
+              "nativeQueryRef": "Lift"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Segment Risk"
+                    }
+                  },
+                  "Property": "Is Small Sample"
+                }
+              },
+              "queryRef": "Segment Risk.Is Small Sample",
+              "nativeQueryRef": "Is Small Sample"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Segment Risk"
+                  }
+                },
+                "Property": "Display Rank"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segment risk table (all loaded data; small samples listed last)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

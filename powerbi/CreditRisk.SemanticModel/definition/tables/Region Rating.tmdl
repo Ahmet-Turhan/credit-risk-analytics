@@ -1,0 +1,30 @@
+table 'Region Rating'
+	lineageTag: dcf070b3-5855-55c9-8e48-c2daa35e119c
+
+	column 'Region Rating Key'
+		dataType: int64
+		isHidden
+		lineageTag: ac94b40b-4ede-581a-9429-aca190c381fb
+		summarizeBy: none
+		sourceColumn: region_rating_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Region Rating'
+		dataType: string
+		lineageTag: 74dac6a1-2854-5d43-a150-5d719907f63d
+		summarizeBy: none
+		sourceColumn: region_rating
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Region Rating' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="analytics",Item="vw_pbi_dim_region_rating"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

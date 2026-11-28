@@ -1,0 +1,30 @@
+table Occupation
+	lineageTag: 613e6d6a-de35-552b-b0ef-6627fffc36bf
+
+	column 'Occupation Key'
+		dataType: int64
+		isHidden
+		lineageTag: ac586080-1508-5724-8dd6-376d62aeec9b
+		summarizeBy: none
+		sourceColumn: occupation_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column Occupation
+		dataType: string
+		lineageTag: 8ea8eb39-115e-5187-9b70-b59215b76734
+		summarizeBy: none
+		sourceColumn: occupation
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Occupation = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="analytics",Item="vw_pbi_dim_occupation"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

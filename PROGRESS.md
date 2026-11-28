@@ -1,8 +1,8 @@
 # PROGRESS – Credit Risk Analytics
 
 ## Şu an
-- Aktif faz: 5 – Power BI
-- Sıradaki adım: templates/theme.json (Navy & Amber) → PBIP (önizleme ayarı kontrolü) → model + ölçüler → 5 (+1) sayfa
+- Aktif faz: 6 – AI katmanı + Excel
+- Sıradaki adım: kalan 12 ayı yükleme kararı (anomaliler raporda görünsün) → 013 ai view'ları (019'u okur) + 014 what-if (+ Power BI What-If sayfası) + 015 claude_reader + query.ps1
 - Son güncelleme: 2026-11-28
 
 ## Fazlar
@@ -12,7 +12,7 @@
 - [x] 2 – Veri profili + simülasyon
 - [x] 3 – Yükleme hattı
 - [x] 4 – Analitik katman
-- [ ] 5 – Power BI
+- [x] 5 – Power BI (PDF/PNG dışa aktarma Faz 8'de, What-If sayfası Faz 6'da)
 - [ ] 6 – AI katmanı + Excel
 - [ ] 7 – Otomasyon + Mail B
 - [ ] 8 – GitHub yayını
@@ -64,6 +64,14 @@ un_sql.ps1`
 - Düzeltme: etl_run_log.default_rate_loaded artık yuvarlıyor (önce kesiyordu: run_id=1'de 0,080340 kayıtlı).
 - pytest 30/30.
 
+## Faz 5 notları
+- PBIP ÜRETİLİR: `tools/build_pbip.py` (view sütunları DB'den, renkler templates/theme.json). Power BI Desktop KAPALIYKEN çalıştır. İskelet Desktop'ın kendisiyle oluşturuldu (şema sürümleri/temel tema oradan).
+- Model: 22 tablo, 14 ilişki, 33 ölçü (_Measures: Core/Ratios/DQ/Display/Format). Model kültürü en-US; önbellek (.pbi/cache.abf) dil değişince silinmeli (Desktop "Kültür yalnızca nesne oluşmadan değişir" hatası).
+- Tablo/etiket sayı ayırıcıları görüntüleyenin ayarını izler (büyük olasılıkla Windows bölgesel biçimi; doğrulanmadı). Kartlar FORMAT(..., "en-US") metin ölçüleri → her yerde İngilizce.
+- sql/019: vw_pbi_anomaly_monthly/flags (binom z, işaret |z|>3), segment_risk (+display_rank), top_segments, ratio_threshold. Yes/No metin bayrakları. sql/020: rapora düşen mesajlar İngilizce (kod + eski kayıtlar).
+- Tasarım: palet dataviz doğrulayıcısından geçti; oran eksenleri 0'dan + dönem ortalaması kesikli; küçük örneklem gri + sonda (D-007).
+- Ahmet testi: rapor açılıyor, KPI'lar SQL ile birebir (151,442 / 8.03% / 12,167).
+
 ## Karar kaydı
 Tam liste ve gerekçeler: docs/PLAN.md Bölüm 2.
 
@@ -95,12 +103,15 @@ Tam liste ve gerekçeler: docs/PLAN.md Bölüm 2.
 | D-024 | 2026-11-28 | 2026-08 anomalisi: credit_to_goods > 1,25 yoğunlaşması |
 | D-025 | 2026-11-28 | credit_to_goods sabit iş bantları (5 + Unknown) |
 | D-026 | 2026-11-28 | Anomali/DQ z-skoru: binom standart hatası |
+| D-027 | 2026-11-28 | Power BI PBIP koddan üretilir (build_pbip.py); kartlar dil bağımsız metin ölçüsü |
+| D-028 | 2026-11-28 | Anomali görüntü işareti |z|>3 (DQ uyarısı 2 kalır) |
 
 ## Açık riskler / sorular
 - PBIP önizleme ayarı (Faz 5)
 - `claude -p` + Gmail bağlantısı (Faz 7)
 
 ## Oturum notları
+- 2026-11-28: Faz 5 tamamlandı (PBIP üretici, 5 sayfa, 019/020, İngilizce mesajlar).
 - 2026-11-28: Faz 4 tamamlandı (009, 012, DATA_DICTIONARY, fact dolduruldu).
 - 2026-11-28: Faz 3 tamamlandı (common, pipeline, 008/010, test DB, history yüklendi).
 - 2026-11-28: Faz 2 tamamlandı (profil, simülasyon, docs/simulation.md, 016).

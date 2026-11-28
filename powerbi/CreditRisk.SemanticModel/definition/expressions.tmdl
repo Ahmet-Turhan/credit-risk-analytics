@@ -1,0 +1,9 @@
+expression SqlServer = "localhost" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: adf8c33a-fb40-5dfc-a4a3-579b38adfdab
+
+	annotation PBI_ResultType = Text
+
+expression SqlDatabase = "CreditRiskDW" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 16eb8bf2-61db-5f30-8368-533cfd92df68
+
+	annotation PBI_ResultType = Text

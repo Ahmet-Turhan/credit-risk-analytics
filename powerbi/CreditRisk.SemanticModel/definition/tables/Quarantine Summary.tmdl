@@ -1,0 +1,46 @@
+table 'Quarantine Summary'
+	lineageTag: aede0dda-ff78-51d9-a085-c773db7cedf0
+
+	column 'Load ID'
+		dataType: int64
+		lineageTag: afc18081-94b1-5454-8d11-408e5c0fd69f
+		summarizeBy: none
+		sourceColumn: load_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'File Name'
+		dataType: string
+		lineageTag: 7497f36a-3f9b-502b-b8cd-5198f8a135af
+		summarizeBy: none
+		sourceColumn: file_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Reason Code'
+		dataType: string
+		lineageTag: 4d5ba193-4185-58f2-a1d5-3dff3fd530a3
+		summarizeBy: none
+		sourceColumn: reason_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Rows Quarantined'
+		dataType: int64
+		formatString: #,0
+		lineageTag: ba2f93da-5997-57f7-a2a0-d11ff1ba1972
+		summarizeBy: none
+		sourceColumn: rows_quarantined
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Quarantine Summary' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="analytics",Item="vw_pbi_quarantine_summary"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

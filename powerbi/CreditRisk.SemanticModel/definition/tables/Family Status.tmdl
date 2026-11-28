@@ -1,0 +1,30 @@
+table 'Family Status'
+	lineageTag: 8e4ce7a3-f759-528e-a7ad-208c34dad3ad
+
+	column 'Family Status Key'
+		dataType: int64
+		isHidden
+		lineageTag: a6070c0c-b6d2-594d-af6e-6e13efdd3953
+		summarizeBy: none
+		sourceColumn: family_status_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Family Status'
+		dataType: string
+		lineageTag: 05c0b858-1350-5b17-b663-d9aab68ee9f9
+		summarizeBy: none
+		sourceColumn: family_status
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Family Status' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="analytics",Item="vw_pbi_dim_family_status"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

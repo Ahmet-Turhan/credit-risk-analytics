@@ -1,0 +1,146 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "a1f981ef12ab32d2fecf",
+  "position": {
+    "x": 20,
+    "y": 470,
+    "z": 10000,
+    "width": 1240,
+    "height": 236,
+    "tabOrder": 10000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Top Segments"
+                    }
+                  },
+                  "Property": "Risk Rank"
+                }
+              },
+              "queryRef": "Top Segments.Risk Rank",
+              "nativeQueryRef": "Risk Rank"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Top Segments"
+                    }
+                  },
+                  "Property": "Dimension"
+                }
+              },
+              "queryRef": "Top Segments.Dimension",
+              "nativeQueryRef": "Dimension"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Top Segments"
+                    }
+                  },
+                  "Property": "Segment"
+                }
+              },
+              "queryRef": "Top Segments.Segment",
+              "nativeQueryRef": "Segment"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Top Segments"
+                    }
+                  },
+                  "Property": "Applications"
+                }
+              },
+              "queryRef": "Top Segments.Applications",
+              "nativeQueryRef": "Applications"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Top Segments"
+                    }
+                  },
+                  "Property": "Default Rate"
+                }
+              },
+              "queryRef": "Top Segments.Default Rate",
+              "nativeQueryRef": "Default Rate"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Top Segments"
+                    }
+                  },
+                  "Property": "Lift"
+                }
+              },
+              "queryRef": "Top Segments.Lift",
+              "nativeQueryRef": "Lift"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Top Segments"
+                  }
+                },
+                "Property": "Risk Rank"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Top 5 riskiest segments (all loaded data, ≥1,000 applications; gender/family status excluded)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,166 @@
+table 'ETL Run Log'
+	lineageTag: 83287111-01f7-5d80-8c0e-f9383b2865c0
+
+	column 'Run ID'
+		dataType: int64
+		lineageTag: a5f0fed0-9751-5ab1-bd41-11d2647b6ae8
+		summarizeBy: none
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Load ID'
+		dataType: int64
+		lineageTag: c7631c87-d4b8-5193-86ba-a43cc0c5c6b5
+		summarizeBy: none
+		sourceColumn: load_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'File Name'
+		dataType: string
+		lineageTag: 4aa49718-467f-5207-a0f6-1054837aa624
+		summarizeBy: none
+		sourceColumn: file_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column Period
+		dataType: string
+		lineageTag: e9d5e393-c815-545f-8ef0-16ffccc0699a
+		summarizeBy: none
+		sourceColumn: period
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Started At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: af61a75d-3943-598a-b7f8-cdcc4c524363
+		summarizeBy: none
+		sourceColumn: started_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Finished At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: 05c7ecd8-129b-5345-b07e-ccc0900334a5
+		summarizeBy: none
+		sourceColumn: finished_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Duration Sec'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 664d68dc-f52f-51e6-bd99-a8217090f7bf
+		summarizeBy: none
+		sourceColumn: duration_sec
+
+		annotation SummarizationSetBy = Automatic
+
+	column Status
+		dataType: string
+		lineageTag: ca1e4219-44f7-5c47-b15d-edcf0cad1284
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Failed Step'
+		dataType: string
+		lineageTag: 2ed47957-3a8a-556c-8e0a-cb1c2ef6c6b4
+		summarizeBy: none
+		sourceColumn: failed_step
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Rows In File'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 424460c7-98ab-5390-9711-5e7cc5b2873e
+		summarizeBy: none
+		sourceColumn: rows_in_file
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Rows Raw'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 0d3ab72f-aec3-51cf-8930-2d6281d9b384
+		summarizeBy: none
+		sourceColumn: rows_raw
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Rows Clean'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 988f79ba-a9ad-583a-ac12-3e7b0d162105
+		summarizeBy: none
+		sourceColumn: rows_clean
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Rows Quarantined'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 8c4dac0b-7e63-542a-ba82-12d43d35d91d
+		summarizeBy: none
+		sourceColumn: rows_quarantined
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Default Rate Loaded'
+		dataType: double
+		formatString: 0.00%
+		lineageTag: 726ad0d9-b8cb-5a5e-bf36-033677ded501
+		summarizeBy: none
+		sourceColumn: default_rate_loaded
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Total Credit Loaded'
+		dataType: decimal
+		formatString: #,0
+		lineageTag: 13ce5bf8-c036-576f-bdde-d4e503eebc15
+		summarizeBy: none
+		sourceColumn: total_credit_loaded
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Error Message'
+		dataType: string
+		lineageTag: bc6afa36-a145-59bd-999b-9016d612e862
+		summarizeBy: none
+		sourceColumn: error_message
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Triggered By'
+		dataType: string
+		lineageTag: 441b01c6-3a31-540d-b209-15abcee26474
+		summarizeBy: none
+		sourceColumn: triggered_by
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Pipeline Version'
+		dataType: string
+		lineageTag: 6bce1bb1-ebc1-5079-8233-334a0cf1617a
+		summarizeBy: none
+		sourceColumn: pipeline_version
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'ETL Run Log' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="analytics",Item="vw_pbi_etl_run_log"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

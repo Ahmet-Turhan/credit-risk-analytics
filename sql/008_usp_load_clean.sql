@@ -15,10 +15,10 @@ BEGIN
     DECLARE @period_start DATE, @period_end DATE;
     SELECT @period_start = period_start, @period_end = period_end FROM ops.load_file WHERE load_id = @load_id;
     IF @period_start IS NULL
-        THROW 50010, N'load_id bulunamadı veya dönemi boş.', 1;
+        THROW 50010, N'load_id not found or its period is empty.', 1;
     IF EXISTS (SELECT 1 FROM clean.application WHERE load_id = @load_id)
        OR EXISTS (SELECT 1 FROM ops.quarantine_application WHERE load_id = @load_id)
-        THROW 50011, N'Bu yükleme zaten işlenmiş.', 1;
+        THROW 50011, N'This load has already been processed.', 1;
 
     /* 1) Tip dönüşümü: c = çevrilmiş değerler, e = çevrilemeyen dolu sütunların listesi */
     SELECT r.raw_row_id, r.source_row_number, r.sk_id_curr AS sk_id_curr_raw,
@@ -299,7 +299,7 @@ BEGIN
                  OR -days_birth / 365.25 > 100                             THEN 'INVALID_AGE'
             WHEN err_cols <> ''                                            THEN 'INVALID_TYPE'
         END,
-        reason_detail = CASE WHEN err_cols <> '' THEN LEFT(N'Çevrilemeyen: ' + err_cols, 400) END;
+        reason_detail = CASE WHEN err_cols <> '' THEN LEFT(N'Unconvertible: ' + err_cols, 400) END;
 
     /* 3) Karantina: ham satır JSON olarak saklanır */
     INSERT INTO ops.quarantine_application (load_id, source_row_number, sk_id_curr_raw, reason_code, reason_detail, raw_row_json)

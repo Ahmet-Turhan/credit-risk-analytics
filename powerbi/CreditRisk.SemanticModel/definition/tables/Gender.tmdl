@@ -1,0 +1,30 @@
+table Gender
+	lineageTag: b26fc8f8-d484-5b9b-8cd4-b3cb2b8b89c7
+
+	column 'Gender Key'
+		dataType: int64
+		isHidden
+		lineageTag: 4c9ec0ac-c42f-5c44-9a97-f40c424b5ace
+		summarizeBy: none
+		sourceColumn: gender_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column Gender
+		dataType: string
+		lineageTag: 7f0583c5-af32-5bce-a2d7-ff66fc64101b
+		summarizeBy: none
+		sourceColumn: gender
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Gender = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="analytics",Item="vw_pbi_dim_gender"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

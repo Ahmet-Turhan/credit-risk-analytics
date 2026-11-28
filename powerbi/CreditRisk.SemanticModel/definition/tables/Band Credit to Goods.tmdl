@@ -1,0 +1,51 @@
+table 'Band Credit to Goods'
+	lineageTag: dd35d6b2-6b42-507c-93dc-762344b18a89
+
+	column 'Credit To Goods Band'
+		dataType: int64
+		isHidden
+		lineageTag: 1d71937f-afcb-55fb-92e1-c20d1e044fd4
+		summarizeBy: none
+		sourceColumn: credit_to_goods_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Credit To Goods Label'
+		dataType: string
+		sortByColumn: 'Credit To Goods Band'
+		lineageTag: 116fa883-b39b-553a-a1fc-ef1d579dcae0
+		summarizeBy: none
+		sourceColumn: credit_to_goods_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Lower Bound'
+		dataType: double
+		formatString: 0.0000
+		isHidden
+		lineageTag: d5c6114a-063b-59da-94e8-1fc5c50d3577
+		summarizeBy: none
+		sourceColumn: lower_bound
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Upper Bound'
+		dataType: double
+		formatString: 0.0000
+		isHidden
+		lineageTag: 2a078be5-cac4-56f7-a912-40edb2d46011
+		summarizeBy: none
+		sourceColumn: upper_bound
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Band Credit to Goods' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="analytics",Item="vw_pbi_band_credit_to_goods"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

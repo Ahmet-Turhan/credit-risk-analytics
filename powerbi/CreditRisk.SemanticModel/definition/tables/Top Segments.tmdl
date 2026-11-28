@@ -1,0 +1,65 @@
+table 'Top Segments'
+	lineageTag: 8f8476a3-8be0-5f0f-af9c-b4c83b2c45f4
+
+	column 'Risk Rank'
+		dataType: int64
+		formatString: #,0
+		lineageTag: c42d3062-034f-5fec-b02f-52c06937dd02
+		summarizeBy: none
+		sourceColumn: risk_rank
+
+		annotation SummarizationSetBy = Automatic
+
+	column Dimension
+		dataType: string
+		lineageTag: 94322b9c-d916-5e54-a2d8-9a45037fe567
+		summarizeBy: none
+		sourceColumn: dimension
+
+		annotation SummarizationSetBy = Automatic
+
+	column Segment
+		dataType: string
+		lineageTag: ed7d79b8-ed6b-56c3-aa4e-1b3fbe60e020
+		summarizeBy: none
+		sourceColumn: segment
+
+		annotation SummarizationSetBy = Automatic
+
+	column Applications
+		dataType: int64
+		formatString: #,0
+		lineageTag: 94c0b62d-d19f-5283-97a5-2356b140b2a0
+		summarizeBy: none
+		sourceColumn: applications
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Default Rate'
+		dataType: double
+		formatString: 0.00%
+		lineageTag: b6e554be-a13a-541a-aae4-bf80178600ff
+		summarizeBy: none
+		sourceColumn: default_rate
+
+		annotation SummarizationSetBy = Automatic
+
+	column Lift
+		dataType: double
+		formatString: 0.0000
+		lineageTag: f65085b0-d19b-55e6-a5cb-f71b3824a076
+		summarizeBy: none
+		sourceColumn: lift
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Top Segments' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="analytics",Item="vw_pbi_top_segments"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

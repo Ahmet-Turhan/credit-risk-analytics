@@ -1,0 +1,41 @@
+table Education
+	lineageTag: 10604741-4931-5e03-8405-b83e5f7ecaeb
+
+	column 'Education Key'
+		dataType: int64
+		isHidden
+		lineageTag: 65a36913-cc5d-5c83-8946-f026cec39d3f
+		summarizeBy: none
+		sourceColumn: education_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column Education
+		dataType: string
+		sortByColumn: 'Sort Order'
+		lineageTag: 30b29733-37f1-5c76-b2da-e94d6f1aa097
+		summarizeBy: none
+		sourceColumn: education
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Sort Order'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 6353c543-2665-5ef5-a3df-fa79b6d890cd
+		summarizeBy: none
+		sourceColumn: sort_order
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Education = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="analytics",Item="vw_pbi_dim_education"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

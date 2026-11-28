@@ -1,0 +1,30 @@
+table 'Income Type'
+	lineageTag: 1f87f516-a62b-5e91-8c4f-0687790680ae
+
+	column 'Income Type Key'
+		dataType: int64
+		isHidden
+		lineageTag: d5dae23e-ce25-59fa-b747-70600f981a8a
+		summarizeBy: none
+		sourceColumn: income_type_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Income Type'
+		dataType: string
+		lineageTag: d57a0d90-34a0-5fab-8b14-d72b9b5f387a
+		summarizeBy: none
+		sourceColumn: income_type
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Income Type' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="analytics",Item="vw_pbi_dim_income_type"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

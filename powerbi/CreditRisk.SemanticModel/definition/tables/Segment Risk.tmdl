@@ -1,0 +1,102 @@
+table 'Segment Risk'
+	lineageTag: 2e2644ce-6e9c-5b14-9cc3-3d345460b13d
+
+	column Dimension
+		dataType: string
+		lineageTag: 1eb4e306-c187-5292-86b6-b79a69244b71
+		summarizeBy: none
+		sourceColumn: dimension
+
+		annotation SummarizationSetBy = Automatic
+
+	column Segment
+		dataType: string
+		sortByColumn: 'Sort Order'
+		lineageTag: e2dcf271-a46a-5e1a-93c7-cf874dab5a69
+		summarizeBy: none
+		sourceColumn: segment
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Sort Order'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 617f6453-3eed-5645-b1b6-f32fa18bf118
+		summarizeBy: none
+		sourceColumn: sort_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column Applications
+		dataType: int64
+		formatString: #,0
+		lineageTag: 4d495303-f4f9-5536-a6cc-eb7ed9e5c075
+		summarizeBy: none
+		sourceColumn: applications
+
+		annotation SummarizationSetBy = Automatic
+
+	column Defaults
+		dataType: int64
+		formatString: #,0
+		lineageTag: 502354c4-535d-50cb-a5b2-db4e808afba0
+		summarizeBy: none
+		sourceColumn: defaults
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Default Rate'
+		dataType: double
+		formatString: 0.00%
+		lineageTag: dddb39da-db78-57b8-a61e-5e1a9dd4f834
+		summarizeBy: none
+		sourceColumn: default_rate
+
+		annotation SummarizationSetBy = Automatic
+
+	column Lift
+		dataType: double
+		formatString: 0.0000
+		lineageTag: 6d7425c6-0f14-55cb-b537-98bf09d3f81d
+		summarizeBy: none
+		sourceColumn: lift
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Is Small Sample'
+		dataType: string
+		lineageTag: 759677da-5998-548c-a18b-1e56498c672e
+		summarizeBy: none
+		sourceColumn: is_small_sample
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Risk Rank'
+		dataType: int64
+		formatString: #,0
+		lineageTag: aaf632cf-2c5b-546b-96a6-e4eae9888755
+		summarizeBy: none
+		sourceColumn: risk_rank
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Display Rank'
+		dataType: int64
+		formatString: #,0
+		lineageTag: d1e674c6-434f-53bf-8d51-634311b3369e
+		summarizeBy: none
+		sourceColumn: display_rank
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Segment Risk' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="analytics",Item="vw_pbi_segment_risk"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

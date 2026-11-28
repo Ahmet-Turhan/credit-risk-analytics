@@ -40,7 +40,7 @@ def parse_period(name: str) -> Period:
         return Period(date.fromisoformat(s), date.fromisoformat(e), "history", True)
     m = MONTHLY_RE.match(name)
     if not m or not 1 <= int(m.group(2)) <= 12:
-        raise FileRejected("BAD_FILE_NAME", f"Beklenen: applications_YYYY_MM.csv veya {HISTORY_NAME}")
+        raise FileRejected("BAD_FILE_NAME", f"Expected: applications_YYYY_MM.csv or {HISTORY_NAME}")
     y, mo = int(m.group(1)), int(m.group(2))
     return Period(date(y, mo, 1), date(y, mo, calendar.monthrange(y, mo)[1]), f"{y}-{mo:02d}", False)
 
@@ -62,11 +62,11 @@ def read_and_check(path: Path, period: Period) -> pd.DataFrame:
     """Ön kontrol (PLAN 7.3 adım 3). Geçerse metin olarak okunmuş tabloyu döndürür."""
     cfg = settings()["pipeline"]
     if path.stat().st_size == 0:
-        raise FileRejected("EMPTY_FILE", "Dosya boş (0 bayt).")
+        raise FileRejected("EMPTY_FILE", "File is empty (0 bytes).")
     try:
         df = pd.read_csv(path, dtype=str, keep_default_na=False)
     except pd.errors.EmptyDataError:
-        raise FileRejected("EMPTY_FILE", "Dosyada başlık/satır yok.")
+        raise FileRejected("EMPTY_FILE", "File has no header/rows.")
     except pd.errors.ParserError as e:
         raise FileRejected("PARSE_ERROR", str(e)[:300])
 
@@ -74,20 +74,20 @@ def read_and_check(path: Path, period: Period) -> pd.DataFrame:
     if list(df.columns) != expected:
         missing = [c for c in expected if c not in df.columns]
         extra = [c for c in df.columns if c not in expected]
-        detail = f"eksik={missing[:10]} fazla={extra[:10]}" if (missing or extra) else "sütun sırası farklı"
+        detail = f"missing={missing[:10]} extra={extra[:10]}" if (missing or extra) else "column order differs"
         raise FileRejected("HEADER_MISMATCH", detail)
 
     lo, hi = ((cfg["history_min_rows"], cfg["history_max_rows"]) if period.is_history
               else (cfg["monthly_min_rows"], cfg["monthly_max_rows"]))
     if not lo <= len(df) <= hi:
-        raise FileRejected("ROW_COUNT_OUT_OF_RANGE", f"{len(df)} satır; beklenen {lo}–{hi}")
+        raise FileRejected("ROW_COUNT_OUT_OF_RANGE", f"{len(df)} rows; expected {lo}–{hi}")
 
     d = pd.to_datetime(df["application_date"], format="%Y-%m-%d", errors="coerce")
     in_period = d.between(pd.Timestamp(period.start), pd.Timestamp(period.end)).mean()
     if in_period < cfg["min_period_date_share"]:
         raise FileRejected("PERIOD_MISMATCH",
-                           f"Tarihlerin {in_period:.1%}'i {period.start}…{period.end} içinde "
-                           f"(en az {cfg['min_period_date_share']:.0%} gerekli)")
+                           f"{in_period:.1%} of dates are within {period.start}…{period.end} "
+                           f"(at least {cfg['min_period_date_share']:.0%} required)")
     return df
 
 

@@ -1,0 +1,84 @@
+table Date
+	dataCategory: Time
+	lineageTag: a6d43dbc-fd9a-5d00-9f75-7b01a7b07e8c
+
+	column 'Date Key'
+		dataType: int64
+		isHidden
+		lineageTag: 1a7d351b-d373-57d3-9296-c841b4686899
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: 63ead77b-7e65-5dbb-bbbb-c3165c0634b5
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year
+		dataType: int64
+		lineageTag: 7360bbd8-965d-540f-b293-4435c7ebe8bd
+		summarizeBy: none
+		sourceColumn: year
+
+		annotation SummarizationSetBy = Automatic
+
+	column Quarter
+		dataType: int64
+		lineageTag: acc47348-c7ae-59cd-b9ea-80b0a0ddb749
+		summarizeBy: none
+		sourceColumn: quarter
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month
+		dataType: int64
+		lineageTag: 5e6e1490-8993-5519-b0a2-9fe6065c478d
+		summarizeBy: none
+		sourceColumn: month
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Month Name'
+		dataType: string
+		sortByColumn: Month
+		lineageTag: 318b6722-0656-5be4-b2b7-28142ed4fdd4
+		summarizeBy: none
+		sourceColumn: month_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Year Month'
+		dataType: string
+		lineageTag: f513640d-8cb7-58e1-a5fb-3f905e32b77c
+		summarizeBy: none
+		sourceColumn: year_month
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Month Start'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		isHidden
+		lineageTag: 3c2cf739-d9b9-5068-8722-100cd66f3e1b
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Date = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="analytics",Item="vw_pbi_dim_date"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

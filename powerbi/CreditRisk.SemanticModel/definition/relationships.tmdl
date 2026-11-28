@@ -1,0 +1,55 @@
+relationship ca84c861-a5b3-5234-94fd-1f2a79b3b6cf
+	fromColumn: Applications.'Date Key'
+	toColumn: Date.'Date Key'
+
+relationship 1e16b5ea-6119-5fcb-b65d-b36d7acde160
+	fromColumn: Applications.'Contract Type Key'
+	toColumn: 'Contract Type'.'Contract Type Key'
+
+relationship ae50c5ad-995b-52ca-ad44-7c5a425184b7
+	fromColumn: Applications.'Income Type Key'
+	toColumn: 'Income Type'.'Income Type Key'
+
+relationship b115931b-c782-5b56-9a45-890eaacff82b
+	fromColumn: Applications.'Education Key'
+	toColumn: Education.'Education Key'
+
+relationship 2d8add5d-19cb-5254-b0ee-f6d106fbf353
+	fromColumn: Applications.'Family Status Key'
+	toColumn: 'Family Status'.'Family Status Key'
+
+relationship 56ca6148-f370-5637-8be8-1838f7a70b79
+	fromColumn: Applications.'Occupation Key'
+	toColumn: Occupation.'Occupation Key'
+
+relationship c60ef8ea-b06d-586e-b67f-faaa2480f01f
+	fromColumn: Applications.'Gender Key'
+	toColumn: Gender.'Gender Key'
+
+relationship dbe697c6-f7bc-5d73-910e-9e4a4c1e4d64
+	fromColumn: Applications.'Region Rating Key'
+	toColumn: 'Region Rating'.'Region Rating Key'
+
+relationship 9fb49ca8-39ff-5a97-9b0c-f4daf326ca5b
+	fromColumn: Applications.'Age Band Key'
+	toColumn: 'Age Band'.'Age Band Key'
+
+relationship c028414d-e9e4-53a1-b68d-0ed3a10ebfce
+	fromColumn: Applications.'Credit To Income Band'
+	toColumn: 'Band Credit to Income'.'Credit To Income Band'
+
+relationship 94c6cc82-6d07-535f-a3e4-57981acbc7c4
+	fromColumn: Applications.'Annuity To Income Band'
+	toColumn: 'Band Annuity to Income'.'Annuity To Income Band'
+
+relationship 58b8528c-4e7e-5a09-9643-1b9e58d712a7
+	fromColumn: Applications.'Credit To Goods Band'
+	toColumn: 'Band Credit to Goods'.'Credit To Goods Band'
+
+relationship d00aeeef-4493-52e1-a100-fd07a09d0f47
+	fromColumn: 'Anomaly Monthly'.'Month Start'
+	toColumn: Date.Date
+
+relationship 83c885aa-f8e0-5628-9b3f-789b82782773
+	fromColumn: 'DQ Check Result'.'Run ID'
+	toColumn: 'ETL Run Log'.'Run ID'

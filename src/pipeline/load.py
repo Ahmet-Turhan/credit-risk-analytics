@@ -115,7 +115,7 @@ def process_file(path: Path) -> Result:
         r.run_id = _start_run(ops, path.name, file_hash, period.label)
         done = scalar(ops, "SELECT load_id FROM ops.load_file WHERE file_hash = ? AND status = 'SUCCESS'", file_hash)
         if done:
-            r.status, r.load_id, r.message = "SKIPPED", None, f"Aynı içerik daha önce yüklendi (load_id={done})."
+            r.status, r.load_id, r.message = "SKIPPED", None, f"Same content already loaded (load_id={done})."
             _finish_run(ops, r)
             files.move_to_archive(path, period, cfg_path("archive"))
             log.info("ATLANDI   %s – %s", path.name, r.message)
@@ -156,10 +156,10 @@ def process_file(path: Path) -> Result:
                 "EXEC clean.usp_load_application @load_id = ?, @outlier_income_limit = ?",
                 r.load_id, cfg["outlier_income_limit"]).fetchone()
             if rows_raw != len(df):
-                raise LoadFailed(step, f"raw satır sayısı {rows_raw} ≠ dosya {len(df)}")
+                raise LoadFailed(step, f"raw row count {rows_raw} != file {len(df)}")
             q_rate = r.rows_quarantined / rows_raw
             if q_rate > cfg["max_quarantine_rate"]:
-                raise LoadFailed(step, f"Karantina oranı {q_rate:.2%} > {cfg['max_quarantine_rate']:.0%} "
+                raise LoadFailed(step, f"Quarantine rate {q_rate:.2%} > {cfg['max_quarantine_rate']:.0%} "
                                        f"({_quarantine_summary(cur, r.load_id)})")
 
             step = "analytics"

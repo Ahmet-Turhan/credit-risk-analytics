@@ -1,0 +1,88 @@
+table 'DQ Check Result'
+	lineageTag: 38b50b26-a9f9-51a6-8770-67e52ea3ec5b
+
+	column 'Check ID'
+		dataType: int64
+		lineageTag: 1280e302-b4a0-532e-a034-f4d393ef5aa8
+		summarizeBy: none
+		sourceColumn: check_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Run ID'
+		dataType: int64
+		lineageTag: 0bc889d5-7b7d-5122-b941-1bdd2f92b01a
+		summarizeBy: none
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Check Name'
+		dataType: string
+		lineageTag: bfd5c166-a19f-546b-a752-38172f756fa7
+		summarizeBy: none
+		sourceColumn: check_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column Severity
+		dataType: string
+		lineageTag: 83cb6a6e-992f-5c5d-9533-b0a4d6a2a815
+		summarizeBy: none
+		sourceColumn: severity
+
+		annotation SummarizationSetBy = Automatic
+
+	column Status
+		dataType: string
+		lineageTag: dfa24438-a25f-5f6a-a5b4-ddb24841fda6
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Metric Value'
+		dataType: double
+		formatString: 0.0000
+		lineageTag: 5a583487-d940-52ad-b4ab-87ba00efb7dd
+		summarizeBy: none
+		sourceColumn: metric_value
+
+		annotation SummarizationSetBy = Automatic
+
+	column Threshold
+		dataType: double
+		formatString: 0.0000
+		lineageTag: e8f86165-8fe7-5d81-94b7-8bb11e5ddad3
+		summarizeBy: none
+		sourceColumn: threshold
+
+		annotation SummarizationSetBy = Automatic
+
+	column Detail
+		dataType: string
+		lineageTag: 6aee56a8-61fd-5289-8ee0-23c43de28079
+		summarizeBy: none
+		sourceColumn: detail
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Checked At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: 8b1faa40-df31-53bc-9e51-e1ed64f45abb
+		summarizeBy: none
+		sourceColumn: checked_at
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'DQ Check Result' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="analytics",Item="vw_pbi_dq_check_result"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

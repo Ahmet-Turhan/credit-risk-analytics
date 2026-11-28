@@ -1,0 +1,115 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "7ce5bca1aa2e770e9345",
+  "position": {
+    "x": 800,
+    "y": 204,
+    "z": 9000,
+    "width": 460,
+    "height": 250,
+    "tabOrder": 9000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Anomaly Flags"
+                    }
+                  },
+                  "Property": "Year Month"
+                }
+              },
+              "queryRef": "Anomaly Flags.Year Month",
+              "nativeQueryRef": "Year Month"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Anomaly Flags"
+                    }
+                  },
+                  "Property": "Metric"
+                }
+              },
+              "queryRef": "Anomaly Flags.Metric",
+              "nativeQueryRef": "Metric"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Anomaly Flags"
+                    }
+                  },
+                  "Property": "Value"
+                }
+              },
+              "queryRef": "Anomaly Flags.Value",
+              "nativeQueryRef": "Value"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Anomaly Flags"
+                    }
+                  },
+                  "Property": "Ref Value 6m"
+                }
+              },
+              "queryRef": "Anomaly Flags.Ref Value 6m",
+              "nativeQueryRef": "Ref Value 6m"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Anomaly Flags"
+                    }
+                  },
+                  "Property": "Z Score"
+                }
+              },
+              "queryRef": "Anomaly Flags.Z Score",
+              "nativeQueryRef": "Z Score"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Flagged months (|z| > 3 vs previous 6 months)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

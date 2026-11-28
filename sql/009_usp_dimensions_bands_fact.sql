@@ -160,7 +160,7 @@ BEGIN
             @f INT = (SELECT COUNT(*) FROM analytics.fact_application WHERE load_id = @load_id);
     IF @c <> @f
     BEGIN
-        DECLARE @msg NVARCHAR(200) = CONCAT(N'fact mutabakatı tutmadı: clean=', @c, N' fact=', @f);
+        DECLARE @msg NVARCHAR(200) = CONCAT(N'fact reconciliation failed: clean=', @c, N' fact=', @f);
         THROW 50020, @msg, 1;
     END;
     SELECT @f AS fact_rows;

@@ -1,0 +1,13 @@
+{
+  "_comment": "TEK renk kaynağı (Navy & Amber, açık zemin). Power BI, pptx, docx, xlsx buradan okur. Kategorik palet dataviz validate_palette.js ile doğrulandı (light, tüm kontroller PASS; amber kontrast 2,4:1 → amber kullanılan görsellerde değer etiketi zorunlu).",
+  "name": "Navy & Amber",
+  "mode": "light",
+  "ink": { "primary": "#1B2A41", "secondary": "#5B6577", "muted": "#8A93A3", "inverse": "#FFFFFF" },
+  "surface": { "page": "#F5F6F8", "card": "#FFFFFF", "border": "#E1E5EB", "grid": "#EDF0F3" },
+  "brand": { "navy": "#1B2A41", "amber": "#E8940C" },
+  "categorical": ["#2E66B0", "#E8940C", "#119E86", "#7A6CD9", "#C2508A"],
+  "sequential": ["#DCE6F4", "#A9C1E4", "#6F97D0", "#2E66B0", "#1D4479"],
+  "emphasis": { "highlight": "#E8940C", "context": "#B8C2D0" },
+  "status": { "good": "#1E7F4F", "warning": "#B7791F", "critical": "#B3261E", "neutral": "#5B6577" },
+  "font": { "family": "Segoe UI", "title": "Segoe UI Semibold" }
+}

@@ -61,6 +61,8 @@ Kaggle CSV ─► Python (simülasyon + yükleme) ─► SQL Server (raw → cle
 | D-024 | 2026-08 anomalisi: kredi/gelir yerine `credit_to_goods > 1,25` grubunun ağırlığı ×3 (döner kredi 2026-03 ×2). Neden: en üst kredi/gelir bandı ortalamadan **az** temerrüt ediyor; eski senaryo riski artırmazdı. Ayrıntı: docs/simulation.md. |
 | D-025 | `credit_to_goods` bantları sabit iş bantları: ≤1,00 · 1,00–1,10 · 1,10–1,20 · 1,20–1,25 · >1,25 (sağdan kapalı). Neden: başvuruların ~%35'i tam 1,00 → dilim (decile) sınırları çakışıyor. Kredi/gelir ve taksit/gelir 10 dilim kalır. |
 | D-026 | Anomali ve DQ z-skoru binom standart hatasıyla: `(p − p_ref) / sqrt(p_ref(1−p_ref)/n)`, referans önceki 6 ay birleşik. Neden: 6 aylık örneklem std'si gürültüde |z|≈3 sahte alarm üretti. |
+| D-027 | Power BI projesi `tools/build_pbip.py` ile koddan üretilir (TMDL model + PBIR sayfalar); Desktop iskeleti şema sürümlerini verir. Kartlar `FORMAT(..., "en-US")` metin ölçüleriyle dil ayarından bağımsız. |
+| D-028 | Anomali görüntü işareti `|z| > 3` (3 metrik × çok ay → `|z| > 2` tesadüfen 2–3 sahte alarm üretir); DQ uyarısı `|z| > 2` kalır. |
 
 ---
 

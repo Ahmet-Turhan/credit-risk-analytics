@@ -1,0 +1,51 @@
+table 'Band Annuity to Income'
+	lineageTag: 4de4a84d-2aa1-5d03-924b-165a778f9cc2
+
+	column 'Annuity To Income Band'
+		dataType: int64
+		isHidden
+		lineageTag: b52ab1f1-6e38-54ec-aa30-68fce047d9ab
+		summarizeBy: none
+		sourceColumn: annuity_to_income_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Annuity To Income Label'
+		dataType: string
+		sortByColumn: 'Annuity To Income Band'
+		lineageTag: add1ae2b-c34e-5372-adbf-fd618e3659aa
+		summarizeBy: none
+		sourceColumn: annuity_to_income_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Lower Bound'
+		dataType: double
+		formatString: 0.0000
+		isHidden
+		lineageTag: d9c7df14-e38a-5b60-9b33-498a4c2341d9
+		summarizeBy: none
+		sourceColumn: lower_bound
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Upper Bound'
+		dataType: double
+		formatString: 0.0000
+		isHidden
+		lineageTag: 7daa8f24-eb9e-5063-b8b1-78848eb38c17
+		summarizeBy: none
+		sourceColumn: upper_bound
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Band Annuity to Income' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="analytics",Item="vw_pbi_band_annuity_to_income"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

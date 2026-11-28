@@ -1,0 +1,115 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "2b2248bea12b1d735129",
+  "position": {
+    "x": 20,
+    "y": 480,
+    "z": 7000,
+    "width": 1240,
+    "height": 226,
+    "tabOrder": 7000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Ratio Threshold"
+                    }
+                  },
+                  "Property": "Ratio"
+                }
+              },
+              "queryRef": "Ratio Threshold.Ratio",
+              "nativeQueryRef": "Ratio"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Ratio Threshold"
+                    }
+                  },
+                  "Property": "Has Threshold"
+                }
+              },
+              "queryRef": "Ratio Threshold.Has Threshold",
+              "nativeQueryRef": "Has Threshold"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Ratio Threshold"
+                    }
+                  },
+                  "Property": "Threshold Label"
+                }
+              },
+              "queryRef": "Ratio Threshold.Threshold Label",
+              "nativeQueryRef": "Threshold Label"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Ratio Threshold"
+                    }
+                  },
+                  "Property": "Threshold Lift"
+                }
+              },
+              "queryRef": "Ratio Threshold.Threshold Lift",
+              "nativeQueryRef": "Threshold Lift"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Ratio Threshold"
+                    }
+                  },
+                  "Property": "Max Lift"
+                }
+              },
+              "queryRef": "Ratio Threshold.Max Lift",
+              "nativeQueryRef": "Max Lift"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Threshold per ratio (all loaded data)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

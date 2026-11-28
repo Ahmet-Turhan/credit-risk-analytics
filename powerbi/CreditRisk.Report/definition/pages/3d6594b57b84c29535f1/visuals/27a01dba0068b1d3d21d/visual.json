@@ -1,0 +1,216 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "27a01dba0068b1d3d21d",
+  "position": {
+    "x": 20,
+    "y": 204,
+    "z": 7000,
+    "width": 1240,
+    "height": 256,
+    "tabOrder": 7000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ETL Run Log"
+                    }
+                  },
+                  "Property": "Run ID"
+                }
+              },
+              "queryRef": "ETL Run Log.Run ID",
+              "nativeQueryRef": "Run ID"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ETL Run Log"
+                    }
+                  },
+                  "Property": "File Name"
+                }
+              },
+              "queryRef": "ETL Run Log.File Name",
+              "nativeQueryRef": "File Name"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ETL Run Log"
+                    }
+                  },
+                  "Property": "Period"
+                }
+              },
+              "queryRef": "ETL Run Log.Period",
+              "nativeQueryRef": "Period"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ETL Run Log"
+                    }
+                  },
+                  "Property": "Status"
+                }
+              },
+              "queryRef": "ETL Run Log.Status",
+              "nativeQueryRef": "Status"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ETL Run Log"
+                    }
+                  },
+                  "Property": "Failed Step"
+                }
+              },
+              "queryRef": "ETL Run Log.Failed Step",
+              "nativeQueryRef": "Failed Step"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ETL Run Log"
+                    }
+                  },
+                  "Property": "Rows In File"
+                }
+              },
+              "queryRef": "ETL Run Log.Rows In File",
+              "nativeQueryRef": "Rows In File"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ETL Run Log"
+                    }
+                  },
+                  "Property": "Rows Clean"
+                }
+              },
+              "queryRef": "ETL Run Log.Rows Clean",
+              "nativeQueryRef": "Rows Clean"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ETL Run Log"
+                    }
+                  },
+                  "Property": "Rows Quarantined"
+                }
+              },
+              "queryRef": "ETL Run Log.Rows Quarantined",
+              "nativeQueryRef": "Rows Quarantined"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ETL Run Log"
+                    }
+                  },
+                  "Property": "Default Rate Loaded"
+                }
+              },
+              "queryRef": "ETL Run Log.Default Rate Loaded",
+              "nativeQueryRef": "Default Rate Loaded"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ETL Run Log"
+                    }
+                  },
+                  "Property": "Started At"
+                }
+              },
+              "queryRef": "ETL Run Log.Started At",
+              "nativeQueryRef": "Started At"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ETL Run Log"
+                    }
+                  },
+                  "Property": "Duration Sec"
+                }
+              },
+              "queryRef": "ETL Run Log.Duration Sec",
+              "nativeQueryRef": "Duration Sec"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "ETL Run Log"
+                  }
+                },
+                "Property": "Run ID"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Pipeline runs'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

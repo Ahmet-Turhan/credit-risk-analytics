@@ -59,10 +59,10 @@ BEGIN
         END
         ELSE
             INSERT @r VALUES ('default_rate_zscore', 'INFO', 'PASS', NULL, @zscore_warn,
-                              CONCAT(N'Referans yetersiz (önceki 6 ay satırı=', @ref_n, N')'));
+                              CONCAT(N'Insufficient reference (rows in previous 6 months=', @ref_n, N')'));
     END
     ELSE
-        INSERT @r VALUES ('default_rate_zscore', 'INFO', 'PASS', NULL, @zscore_warn, N'Çok aylı dosya (history): atlandı');
+        INSERT @r VALUES ('default_rate_zscore', 'INFO', 'PASS', NULL, @zscore_warn, N'Multi-month file (history): skipped');
 
     INSERT INTO ops.dq_check_result (run_id, check_name, severity, status, metric_value, threshold, detail)
     SELECT @run_id, check_name, severity, status, metric_value, threshold, detail FROM @r;

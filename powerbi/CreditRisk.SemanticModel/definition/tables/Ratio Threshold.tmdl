@@ -1,0 +1,63 @@
+table 'Ratio Threshold'
+	lineageTag: 40f27ad9-6cd6-531c-8610-ef6a44232080
+
+	column Ratio
+		dataType: string
+		lineageTag: db3390da-caae-55f2-83da-71349d761cc1
+		summarizeBy: none
+		sourceColumn: ratio
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Has Threshold'
+		dataType: string
+		lineageTag: bf191fb8-1265-5640-9bc0-44b4e280353b
+		summarizeBy: none
+		sourceColumn: has_threshold
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Threshold Band No'
+		dataType: int64
+		lineageTag: fde962cf-17cb-51c4-ba6d-10ed18012d7c
+		summarizeBy: none
+		sourceColumn: threshold_band_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Threshold Label'
+		dataType: string
+		lineageTag: b6362c9f-e2ca-5bc7-bb02-4bceb875ab5d
+		summarizeBy: none
+		sourceColumn: threshold_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Threshold Lift'
+		dataType: double
+		formatString: 0.0000
+		lineageTag: 1742a86d-9521-5f03-9bc2-1f0695f2de0b
+		summarizeBy: none
+		sourceColumn: threshold_lift
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Max Lift'
+		dataType: double
+		formatString: 0.0000
+		lineageTag: 17b87aba-5d3c-5cc3-bfd0-b64b87e5483f
+		summarizeBy: none
+		sourceColumn: max_lift
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Ratio Threshold' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="analytics",Item="vw_pbi_ratio_threshold"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

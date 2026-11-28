@@ -100,7 +100,7 @@ def test_too_many_bad_rows_fails_and_rolls_back(db, small_limits):
     df = make_rows(100, 1, "2026-01")
     df.loc[:9, "TARGET"] = "9"                   # %10 > %5
     r = process_file(_inbox_file(small_limits, df))
-    assert r.status == "FAILED" and "Karantina oranı" in r.message
+    assert r.status == "FAILED" and "Quarantine rate" in r.message
     assert _count(db, "SELECT COUNT(*) FROM raw.application") == 0
     assert _count(db, "SELECT COUNT(*) FROM clean.application") == 0
     assert _count(db, "SELECT status FROM ops.load_file WHERE load_id = ?", r.load_id) == "FAILED"

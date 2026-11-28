@@ -1,0 +1,87 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "56fc850145e5ebc37995",
+  "position": {
+    "x": 840,
+    "y": 476,
+    "z": 9000,
+    "width": 420,
+    "height": 230,
+    "tabOrder": 9000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Quarantine Summary"
+                    }
+                  },
+                  "Property": "File Name"
+                }
+              },
+              "queryRef": "Quarantine Summary.File Name",
+              "nativeQueryRef": "File Name"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Quarantine Summary"
+                    }
+                  },
+                  "Property": "Reason Code"
+                }
+              },
+              "queryRef": "Quarantine Summary.Reason Code",
+              "nativeQueryRef": "Reason Code"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Quarantine Summary"
+                    }
+                  },
+                  "Property": "Rows Quarantined"
+                }
+              },
+              "queryRef": "Quarantine Summary.Rows Quarantined",
+              "nativeQueryRef": "Rows Quarantined"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Quarantined rows by reason'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -11,9 +11,9 @@ BEGIN
     SET XACT_ABORT ON;   -- hata olursa transaction otomatik geri alınır
 
     IF NOT EXISTS (SELECT 1 FROM ops.load_file WHERE load_id = @load_id)
-        THROW 50001, N'load_id bulunamadı.', 1;
+        THROW 50001, N'load_id not found.', 1;
     IF EXISTS (SELECT 1 FROM ops.load_file WHERE load_id = @load_id AND status = 'ROLLED_BACK')
-        THROW 50002, N'Bu yükleme zaten geri alınmış.', 1;
+        THROW 50002, N'This load has already been rolled back.', 1;
 
     DECLARE @fact INT, @clean INT, @quarantine INT, @raw INT;
 
