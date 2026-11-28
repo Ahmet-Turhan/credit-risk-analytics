@@ -91,7 +91,10 @@ class Deck:
                     para.alignment = PP_ALIGN.RIGHT
         return tbl
 
-    def chart(self, s, kind, cats, series: dict, x, y, w, h, fmt="0.0%", start_zero=True, labels=False):
+    def chart(self, s, kind, cats, series: dict, x, y, w, h, fmt="0%", start_zero=True, labels=False,
+              label_unit="rate", hide_axis=False):
+        """Değer etiketleri Python'da tablo ile aynı biçimde yazılır (Office, biçim kodundaki ondalık ayırıcıyı
+        Windows ayarına göre değiştirir). Eksen ondalıksız ('0%') ya da gizli (her çubukta etiket varsa)."""
         cd = CategoryChartData()
         cd.categories = cats
         for name, vals in series.items():
@@ -103,8 +106,10 @@ class Deck:
             ch.legend.position, ch.legend.include_in_layout = XL_LEGEND_POSITION.TOP, False
         va = ch.value_axis
         va.tick_labels.number_format, va.tick_labels.number_format_is_linked = fmt, False
-        va.has_major_gridlines = True
-        va.major_gridlines.format.line.color.rgb = BORDER
+        va.has_major_gridlines = not hide_axis
+        if not hide_axis:
+            va.major_gridlines.format.line.color.rgb = BORDER
+        va.visible = not hide_axis
         if start_zero:
             va.minimum_scale = 0
         for i, plot_series in enumerate(ch.plots[0].series):
@@ -114,10 +119,11 @@ class Deck:
             else:
                 plot_series.format.fill.solid(); plot_series.format.fill.fore_color.rgb = color
         if labels:
-            pl = ch.plots[0]
-            pl.has_data_labels = True
-            pl.data_labels.number_format, pl.data_labels.number_format_is_linked = fmt, False
-            pl.data_labels.font.size = Pt(10)
+            for plot_series, vals in zip(ch.plots[0].series, series.values()):
+                for i, v in enumerate(vals):
+                    tf = plot_series.points[i].data_label.text_frame
+                    tf.text = C.display(v, label_unit, self.lang)
+                    tf.paragraphs[0].font.size, tf.paragraphs[0].font.color.rgb = Pt(10), NAVY
         return ch
 
     def kpi_tile(self, s, x, label, fid):
@@ -162,7 +168,7 @@ class Deck:
         top = C.top_segments(d)
         self.chart(s, XL_CHART_TYPE.BAR_CLUSTERED, [f"{r['dimension']}: {r['segment']}" for r in reversed(top)],
                    {l["lift"]: [r["lift"] for r in reversed(top)]}, Inches(0.5), Inches(1.3), Inches(7.4), Inches(3.2),
-                   fmt="0.00", labels=True)
+                   labels=True, label_unit="ratio", hide_axis=True)
         head, body = C.grid(d, "segment_risk", top, ["dimension", "segment", "applications", "default_rate", "lift"], lang)
         self.table(s, head, body, Inches(0.5), Inches(4.7), Inches(7.4), size=10)
         self.bullets(s, nar["segments"], Inches(8.2), Inches(1.3), Inches(4.7), Inches(5.5), 13)
@@ -171,7 +177,7 @@ class Deck:
         s = self.slide(l["thresholds"], "ai.vw_ratio_bands")
         b = C.ctg_bands(d)
         self.chart(s, XL_CHART_TYPE.COLUMN_CLUSTERED, [r["band_label"] for r in b], {l["lift"]: [r["lift"] for r in b]},
-                   Inches(0.5), Inches(1.3), Inches(7.4), Inches(3.6), fmt="0.00", labels=True)
+                   Inches(0.5), Inches(1.3), Inches(7.4), Inches(3.6), labels=True, label_unit="ratio", hide_axis=True)
         head, body = C.grid(d, "ratio_bands", b, ["band_label", "applications", "default_rate", "lift"], lang)
         self.table(s, head, body, Inches(0.5), Inches(5.0), Inches(7.4), row_h=Inches(0.3), size=10)
         self.bullets(s, nar["thresholds"], Inches(8.2), Inches(1.3), Inches(4.7), Inches(5.5), 13,
@@ -205,10 +211,10 @@ class Deck:
         cats = [r["max_credit_to_goods"] for r in wr]
         cats = [C.display(c, "ratio", lang) for c in cats]
         self.chart(s, XL_CHART_TYPE.COLUMN_CLUSTERED, cats, {l["cols"]["approval_rate"]: [r["approval_rate"] for r in wr]},
-                   Inches(0.5), Inches(3.3), Inches(3.6), Inches(3.6), labels=True)
+                   Inches(0.5), Inches(3.3), Inches(3.6), Inches(3.6), labels=True, hide_axis=True)
         self.chart(s, XL_CHART_TYPE.COLUMN_CLUSTERED, cats,
                    {l["cols"]["approved_default_rate"]: [r["approved_default_rate"] for r in wr]},
-                   Inches(4.3), Inches(3.3), Inches(3.6), Inches(3.6), labels=True)
+                   Inches(4.3), Inches(3.3), Inches(3.6), Inches(3.6), labels=True, hide_axis=True)
         self.bullets(s, nar["whatif"], Inches(8.2), Inches(1.3), Inches(4.7), Inches(5.5), 13)
 
         # 9 Öneriler
@@ -239,6 +245,10 @@ def extract_pptx(path: Path) -> tuple[list[tuple[str, str]], list[float]]:
                     for se in p.series:
                         texts.append((loc + ":chart", se.name))
                         numbers += [float(v) for v in se.values if v is not None]
+                        for i in range(len(se.values)):
+                            dl = se.points[i].data_label
+                            if dl.has_text_frame:
+                                texts.append((loc + ":label", dl.text_frame.text))
     return texts, numbers
 
 

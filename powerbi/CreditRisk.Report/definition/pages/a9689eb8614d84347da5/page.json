@@ -4,5 +4,17 @@
   "displayName": "What-If: Credit-to-Goods Limit",
   "displayOption": "FitToPage",
   "height": 720,
-  "width": 1280
+  "width": 1280,
+  "visualInteractions": [
+    {
+      "source": "6a9e936796f58990f7a0",
+      "target": "8d9898c7802658f2145f",
+      "type": "NoFilter"
+    },
+    {
+      "source": "6a9e936796f58990f7a0",
+      "target": "4629c0d702fce999396f",
+      "type": "NoFilter"
+    }
+  ]
 }

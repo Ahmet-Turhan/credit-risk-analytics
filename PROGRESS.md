@@ -69,7 +69,9 @@ un_sql.ps1`
 - 6c: 014 → ai.fn_whatif_policy (tek hesap) + usp + analytics.vw_pbi_whatif_grid; Power BI 6. sayfa What-If (23 tablo, 41 ölçü, 53 görsel).
 - 6c: src/reporting narrative (yer tutucu doldurma + elle sayı lint), build_pptx (10 slayt, yerel grafikler, kaynak notu), build_docx (+PDF, Word), labels EN/TR, pp birimi. İlk run 20261128_231927: anlatı Claude, kök neden kanıtı reports/_evidence/*anomaly_root_cause. Slaytlar PNG'ye aktarılıp gözle kontrol edildi.
 - 6c: .claude/skills: monthly-review, kpi-summary, segment-risk, anomaly-check, what-if, pipeline-status, report-tr, report-mail. Gmail TASLAĞI oluşturuldu (3 ek: PDF, PPTX, XLSX), gönderilmedi. pytest 47/47.
-- Bilinen: grafik/tablo ondalık ayırıcıları Windows bölgesel ayarını izler (pptx grafikleri de).
+- Ahmet incelemesi sonrası: What-If eğri grafikleri sınır filtresinden etkilenmez (page.json visualInteractions NoFilter); pptx grafik etiketleri Python'da metin (nokta, 2 ondalık), eksen '0%' veya gizli → tablolarla tutarlı; docx/PDF'te ondalık virgül yok (tarandı).
+- Gmail eki: Gmail bağlantısı dosya referansı eklerini sessizce düşürüyor (2 deneme, get_draft ile doğrulandı). Taslaklar ek içermiyor. Ekli gönderim → Mail B (Faz 7).
+- Bilinen: Power BI tablo/eksen ondalık ayırıcıları Windows bölgesel ayarını izler.
 - 6b tamam: src/reporting – `collect` (ai.* → reports/<run_id>/facts.json; 270 olgu, 9 tablo, her olguda kaynak view + sorgu + run_id), `build --xlsx` (10 sayfa, Excel Tablosu, formülsüz; geçici dosya → verify → son dosya), `verify <dosya>`. verify: sayısal hücre facts değerine eşit, metindeki her sayı belirteci facts gösterimi (EN/TR) veya yöntem sabiti olmalı; formül yasak. Değiştirilmiş sayı/uydurma metin/formül testlerle yakalanıyor. pytest 45/45.
 - 6a tamam: sql/013 (9 ai view), 014 ai.usp_whatif_policy (+ credit_to_goods sınırı), 015 ai_reader rolü (SELECT ai + EXECUTE what-if).
 - claude_reader: şifre tools/set_secret.py --generate ile üretildi, sadece Credential Manager'da (servis credit-risk-analytics/claude_reader); login tools/create_reader_login.py (şifre parametreyle, dosyada yok). Sunucu rolü yok.

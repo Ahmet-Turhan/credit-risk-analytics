@@ -332,6 +332,7 @@ class Page:
 
     def __init__(self, title: str, subtitle: str, slicer: bool = True):
         self.title, self.id, self.visuals, self.z = title, hexid("page", title), [], 0
+        self.interactions = []   # [{"source": görsel, "target": görsel, "type": "NoFilter"}]
         self.text(title, subtitle)
         self.visual("card", (1040, 10, 220, 56), {"Values": [meas("Last Load")]},
                     objects={"labels": [{"properties": {"fontSize": lit(10)}}],
@@ -359,6 +360,7 @@ class Page:
         self.visuals.append({"$schema": VISUAL_SCHEMA, "name": name,
                              "position": {"x": x, "y": y, "z": self.z, "width": w, "height": h, "tabOrder": self.z},
                              "visual": v})
+        return name
 
     def text(self, title: str, subtitle: str):
         self.z += 1000
@@ -475,17 +477,19 @@ def build_pages() -> list[Page]:
     p6 = Page("What-If: Credit-to-Goods Limit",
               "Reject applications with credit-to-goods above the limit · calculation in SQL (ai.fn_whatif_policy)",
               slicer=False)
-    p6.visual("slicer", (820, 6, 200, 64), {"Values": [col("What-If Grid", "limit_label")]},
+    limit_slicer = p6.visual("slicer", (820, 6, 200, 64), {"Values": [col("What-If Grid", "limit_label")]},
               objects={"data": [{"properties": {"mode": lit("Dropdown")}}],
                        "selection": [{"properties": {"singleSelect": lit(True)}}]})
     p6.cards(["WI Approval Rate", "WI Approved Default Rate", "WI Baseline Default Rate", "WI Share of Defaults Avoided"])
     for i, (m, ttl) in enumerate([("WI Approval Rate", "Approval rate by limit"),
                                   ("WI Approved Default Rate", "Default rate of approved applications by limit")]):
-        p6.visual("lineChart", (20 + i * 630, 204, 610, 280),
+        curve = p6.visual("lineChart", (20 + i * 630, 204, 610, 280),
                   {"Category": [col("What-If Grid", "limit_label")], "Y": [meas(m)]}, title=ttl, labels=True,
                   sort=(col("What-If Grid", "limit_label"), "Ascending"),
                   objects={"valueAxis": [{"properties": {"start": lit(0)}}],
                            "lineStyles": [{"properties": {"lineChartType": lit("linear")}}]})
+        # Eğri tüm sınırları göstersin; sınır seçimi sadece kartları ve tabloyu değiştirir
+        p6.interactions.append({"source": limit_slicer, "target": curve, "type": "NoFilter"})
     p6.visual("tableEx", (20, 500, 1240, 206),
               {"Values": [col("What-If Grid", c) for c in ("limit_label", "approval_rate", "approved_default_rate",
                                                           "rejected_default_rate", "defaults_avoided",
@@ -508,9 +512,11 @@ def write_report(pages: list[Page]) -> None:
     for p in pages:
         d = pdir / p.id
         (d / "visuals").mkdir(parents=True)
-        (d / "page.json").write_text(json.dumps({"$schema": page_schema, "name": p.id, "displayName": p.title,
-                                                 "displayOption": "FitToPage", "height": PAGE_H, "width": PAGE_W},
-                                                indent=2, ensure_ascii=False), encoding="utf-8")
+        page = {"$schema": page_schema, "name": p.id, "displayName": p.title,
+                "displayOption": "FitToPage", "height": PAGE_H, "width": PAGE_W}
+        if p.interactions:
+            page["visualInteractions"] = p.interactions
+        (d / "page.json").write_text(json.dumps(page, indent=2, ensure_ascii=False), encoding="utf-8")
         for v in p.visuals:
             vd = d / "visuals" / v["name"]
             vd.mkdir()
