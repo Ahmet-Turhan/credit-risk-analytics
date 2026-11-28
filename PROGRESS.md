@@ -1,0 +1,65 @@
+# PROGRESS – Credit Risk Analytics
+
+## Şu an
+- Aktif faz: 1 – Veritabanı temeli
+- Sıradaki adım: sql/001–007 + 011 scriptleri ve tools/run_sql.ps1, tools/backup_db.ps1
+- Son güncelleme: 2026-11-28
+
+## Fazlar
+- [x] Planlama (1–8. aşama kararları) — docs/PLAN.md
+- [x] 0 – Ortam (check_secrets hook'u hariç → Faz 8 öncesi zorunlu)
+- [ ] 1 – Veritabanı temeli
+- [ ] 2 – Veri profili + simülasyon
+- [ ] 3 – Yükleme hattı
+- [ ] 4 – Analitik katman
+- [ ] 5 – Power BI
+- [ ] 6 – AI katmanı + Excel
+- [ ] 7 – Otomasyon + Mail B
+- [ ] 8 – GitHub yayını
+- [ ] 9 – Genişleme
+
+## Faz 0 kontrol listesi
+- [x] Python 3.13.17 (kullanıcı kurulumu) + `.venv` + requirements.txt (sürümler sabitlendi); Python → SQL bağlantısı test edildi
+- [x] Klasör iskeleti, CLAUDE.md, PROGRESS.md, .gitignore, mail izin listesi
+- [x] Kaggle zip → data/source (açıldı, salt-okunur; Downloads'taki asıl dosya duruyor)
+- [x] SQL max server memory = 12288 MB
+- [x] Mixed Mode aktif (servis yeniden başlatıldı, IsIntegratedSecurityOnly = 0)
+- [x] git init (main) + user.name/user.email (GitHub noreply, repo düzeyinde) + ilk commit
+- Not: Baslangic_promtu.txt ve 1._Aşama_Soruları.txt yerel kalır (.git/info/exclude); sonra düzenlenip eklenecek.
+- [x] Power BI Desktop 2.159, Excel/Word 16 (Office 2021 / M365) kurulu
+- [ ] tools/check_secrets.py + pre-commit hook (ilk public push'tan önce zorunlu)
+
+## Karar kaydı
+Tam liste ve gerekçeler: docs/PLAN.md Bölüm 2.
+
+| No | Tarih | Karar (kısa) |
+|---|---|---|
+| D-001 | 2026-11-28 | Home Credit verisi; ilk faz application_train |
+| D-002 | 2026-11-28 | Proje: Documents\Projeler\credit-risk-analytics |
+| D-003 | 2026-11-28 | Instance localhost (MSSQLSERVER); MSSQLSERVER01 Manual; SQLEXPRESS dokunulmaz |
+| D-004 | 2026-11-28 | CreditRiskDW, Latin1 UTF-8, SIMPLE; RAM 12 GB |
+| D-005 | 2026-11-28 | Katmanlar raw/clean/analytics/ops/ai |
+| D-006 | 2026-11-28 | Tek doğruluk kaynağı: hesap SQL'de |
+| D-007 | 2026-11-28 | Metrik sözlüğü, min. grup 1.000, eşik lift ≥ 1,25 |
+| D-008 | 2026-11-28 | Simülasyon 24 ay (2024-12…2026-11), seed 42, anomaliler 2026-03 / 2026-08 |
+| D-009 | 2026-11-28 | Yeni aylarda TARGET var (basitleştirme) |
+| D-010 | 2026-11-28 | DQ: kritik kurallar; 5.000–25.000 satır; karantina > %5 → FAILED |
+| D-011 | 2026-11-28 | Idempotency: hash + yükleme bazlı geri alma |
+| D-012 | 2026-11-28 | Power BI Desktop, Import, PBIP, 5+1 sayfa, tema Navy & Amber |
+| D-013 | 2026-11-28 | sqlcmd + claude_reader (Mixed Mode) |
+| D-014 | 2026-11-28 | Sayılar facts.json'dan, verify_numbers |
+| D-015 | 2026-11-28 | Mail A (Gmail taslak, gönderim onaylı) + Mail B (Python, uyarı/sabit rapor) |
+| D-016 | 2026-11-28 | Görev Zamanlayıcı; AI raporları `claude -p` (taslak) |
+| D-017 | 2026-11-28 | Dil: teknik EN, yorum TR, rapor EN (+TR) |
+| D-018 | 2026-11-28 | GitHub Ahmet-Turhan; private → public |
+| D-019 | 2026-11-28 | Korunan özelliklerle öneri yok |
+| D-020 | 2026-11-28 | Oran bantları ilk 12 aydan sabit |
+| D-021 | 2026-11-28 | AI view'ları ayrı `ai` şeması |
+| D-022 | 2026-11-28 | Git e-postası GitHub noreply; gh kurulmaz |
+
+## Açık riskler / sorular
+- PBIP önizleme ayarı (Faz 5)
+- `claude -p` + Gmail bağlantısı (Faz 7)
+
+## Oturum notları
+- 2026-11-28: Planlama tamamlandı ve onaylandı. Gmail gönderme onay ayarı (~/.claude/settings.json) yapıldı, test taslağı oluşturuldu. MSSQLSERVER01 Manual + durduruldu. Faz 0 başladı.

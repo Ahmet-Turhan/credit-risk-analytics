@@ -1,0 +1,32 @@
+# veri ve çıktılar (lisans + gizlilik)
+data/*
+!data/*/
+data/*/*
+!data/*/.gitkeep
+reports/*
+!reports/.gitkeep
+logs/*
+!logs/.gitkeep
+backups/*
+!backups/.gitkeep
+*.csv
+!tests/fixtures/*.csv
+*.zip
+*.bak
+
+# Power BI
+*.pbix
+**/.pbi/cache.abf
+**/.pbi/localSettings.json
+
+# yerel ve gizli
+config/*.local.*
+.env
+.env.*
+.claude/settings.local.json
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
