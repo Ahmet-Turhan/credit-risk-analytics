@@ -1,14 +1,14 @@
 # PROGRESS – Credit Risk Analytics
 
 ## Şu an
-- Aktif faz: 1 – Veritabanı temeli
-- Sıradaki adım: sql/001–007 + 011 scriptleri ve tools/run_sql.ps1, tools/backup_db.ps1
+- Aktif faz: 2 – Veri profili + simülasyon
+- Sıradaki adım: application_train profili (satır, temerrüt oranı, boşluk haritası, XNA, uç değerler) → simülasyon
 - Son güncelleme: 2026-11-28
 
 ## Fazlar
 - [x] Planlama (1–8. aşama kararları) — docs/PLAN.md
 - [x] 0 – Ortam (check_secrets hook'u hariç → Faz 8 öncesi zorunlu)
-- [ ] 1 – Veritabanı temeli
+- [x] 1 – Veritabanı temeli
 - [ ] 2 – Veri profili + simülasyon
 - [ ] 3 – Yükleme hattı
 - [ ] 4 – Analitik katman
@@ -28,6 +28,13 @@
 - Not: Baslangic_promtu.txt ve 1._Aşama_Soruları.txt yerel kalır (.git/info/exclude); sonra düzenlenip eklenecek.
 - [x] Power BI Desktop 2.159, Excel/Word 16 (Office 2021 / M365) kurulu
 - [ ] tools/check_secrets.py + pre-commit hook (ilk public push'tan önce zorunlu)
+
+## Faz 1 notları
+- sql/001–007 + 011 çalıştı; ops.schema_version 8 kayıt; tekrar çalıştırma testi geçti. Yedek: backups/ (servis hesabına icacls izni verildi).
+- tools/run_sql.ps1: checksum ile atlar, riskli scriptten önce otomatik yedek. Çalıştırma: `powershell -ExecutionPolicy Bypass -File toolsun_sql.ps1`
+- config/schema_application.json: 122 sütun + clean tipleri.
+- Faz 3 için tip tuzakları: ext_source_2 bilimsel gösterim (43 satır), sayımlar "1.0" biçiminde (FLOAT üzerinden çevir), days_registration ondalıklı (ROUND).
+- Kararlar: dim_date'te Unknown satırı yok (Power BI tarih tablosu); yaş bandı 1 = '20-29' ama min 18.
 
 ## Karar kaydı
 Tam liste ve gerekçeler: docs/PLAN.md Bölüm 2.
@@ -62,4 +69,5 @@ Tam liste ve gerekçeler: docs/PLAN.md Bölüm 2.
 - `claude -p` + Gmail bağlantısı (Faz 7)
 
 ## Oturum notları
+- 2026-11-28: Faz 1 tamamlandı (DB, şemalar, tablolar, rollback yordamı, run_sql/backup araçları).
 - 2026-11-28: Planlama tamamlandı ve onaylandı. Gmail gönderme onay ayarı (~/.claude/settings.json) yapıldı, test taslağı oluşturuldu. MSSQLSERVER01 Manual + durduruldu. Faz 0 başladı.
