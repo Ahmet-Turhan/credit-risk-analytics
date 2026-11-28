@@ -3,6 +3,8 @@
   python -m src.pipeline run            inbox'taki dosyaları işler
   python -m src.pipeline status         son yüklemeler
   python -m src.pipeline build-analytics fact'e aktarılmamış yüklemeleri işler
+  python -m src.pipeline latest-load    son başarılı yüklemenin load_id'si (zamanlayıcı için)
+  python -m src.pipeline notify-task <görev> <durum> <log>   zamanlanmış görev sonucu → Mail B
   python -m src.pipeline notify-test    izinli adrese GERÇEK test maili (Mail B)
 """
 from __future__ import annotations
@@ -98,8 +100,27 @@ def notify_test() -> int:
     return 0
 
 
+def latest_load() -> int:
+    with connect() as conn:
+        v = conn.cursor().execute("SELECT MAX(load_id) FROM ops.load_file "
+                                  "WHERE status = 'SUCCESS'").fetchone()[0]
+    print(v or 0)
+    return 0
+
+
+def notify_task() -> int:
+    """Zamanlanmış görev bildirimi: görev adı, durum (OK/FAILED/INFO), log dosyasının son satırları."""
+    from src.common.mail import send_safe
+    task, state, log_path = sys.argv[2], sys.argv[3], Path(sys.argv[4])
+    tail = log_path.read_text(encoding="utf-8", errors="replace").splitlines()[-60:] if log_path.exists() else []
+    body = "\n".join([f"Scheduled task: {task}", f"Result: {state}", f"Log: {log_path}", "", "Last log lines:",
+                      *tail, "", "Automatic message from credit-risk-analytics (Mail B)."])
+    send_safe(f"{state}: scheduled task {task}", body)
+    return 0
+
+
 COMMANDS = {"release-next": release_next, "run": run, "status": status, "build-analytics": build_analytics,
-            "notify-test": notify_test}
+            "notify-test": notify_test, "latest-load": latest_load, "notify-task": notify_task}
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""

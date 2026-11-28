@@ -28,8 +28,10 @@ def _shade(cell, hex_color: str):
 
 
 class Report:
-    def __init__(self, data: dict, lang: str):
+    def __init__(self, data: dict, lang: str, weekly: bool = False):
         self.d, self.lang, self.l = data, lang, L[lang]
+        if weekly:   # haftalık sabit şablon: farklı başlık
+            self.l = {**self.l, "title": "Weekly Summary", "detail": "Fixed-template report"}
         self.doc = Document()
         st = self.doc.styles["Normal"]
         st.font.name, st.font.size = T["font"]["family"], Pt(10.5)
@@ -133,13 +135,13 @@ def extract_docx(path: Path) -> list[tuple[str, str]]:
     return texts
 
 
-def build(data: dict, nar: dict, lang: str, out_dir: Path, pdf: bool = False) -> list[Path]:
+def build(data: dict, nar: dict, lang: str, out_dir: Path, pdf: bool = False, weekly: bool = False) -> list[Path]:
     from .verify import verify_texts
     out_dir.mkdir(parents=True, exist_ok=True)
     month = data["facts"]["kpi.last_month"]["value"].replace("-", "_")
-    final = out_dir / f"credit_risk_report_{month}{'' if lang == 'en' else '_' + lang}.docx"
+    final = out_dir / f"credit_risk_{'weekly' if weekly else 'report'}_{month}{'' if lang == 'en' else '_' + lang}.docx"
     tmp = final.with_suffix(".tmp.docx")
-    Report(data, lang).build(nar).save(tmp)
+    Report(data, lang, weekly).build(nar).save(tmp)
     problems = verify_texts(extract_docx(tmp), data)
     if problems:
         tmp.unlink()

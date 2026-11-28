@@ -2,8 +2,8 @@
 
 ## Şu an
 - Aktif faz: 7 – Otomasyon + Mail B
-- Sıradaki adım: Faz 7 planı – 👤 Gmail uygulama şifresi + set_secret.ps1 gmail · src/pipeline/notify (Mail B, ekli) · Görev Zamanlayıcı kayıtları · claude -p testi
-- Son güncelleme: 2026-11-28
+- Sıradaki adım: Faz 8 – README, check_secrets pre-commit hook (ilk push öncesi zorunlu), GitHub yayını, Power BI PDF/PNG
+- Son güncelleme: 2026-11-29
 
 ## Fazlar
 - [x] Planlama (1–8. aşama kararları) — docs/PLAN.md
@@ -14,7 +14,7 @@
 - [x] 4 – Analitik katman
 - [x] 5 – Power BI (PDF/PNG dışa aktarma Faz 8'de, What-If sayfası Faz 6'da)
 - [x] 6 – AI katmanı + Excel
-- [ ] 7 – Otomasyon + Mail B
+- [x] 7 – Otomasyon + Mail B
 - [ ] 8 – GitHub yayını
 - [ ] 9 – Genişleme
 
@@ -54,6 +54,15 @@ un_sql.ps1`
 - Ayarlar: config/settings.toml (eşikler: karantina %5, uç gelir 1.000.000, z 2,0 binom).
 - pytest 26/26. History yüklendi: load_id=1, 151.442 satır, karantina 0, DQ PASS; sayılar kaynak dosyayla birebir.
 - Not: ilk çalıştırmada inbox/.gitkeep işlendi (run_id=2). Kod düzeltildi; kayıt Ahmet onayıyla sql/017 ile silindi (öncesinde yedek).
+
+## Faz 7 notları
+- Mail B: src/common/mail.py – smtp.gmail.com:587 STARTTLS, şifre Credential Manager ("gmail"), gönderen config/mail.local.toml (gitignore). Alıcı SADECE allowlist; liste dışı tek adres → MailRejected, hiç gönderilmez. Ek sınırı 20 MB. send_safe: hata sadece log. Testlerde CRA_MAIL_DISABLED=1 + sahte SMTP (tests/test_mail.py).
+- Uyarı maili: FAILED/WARNING/karantina → notify.alert (DQ non-PASS satırlarıyla).
+- Haftalık: `python -m src.reporting weekly [--no-send]` – collect → templates/narrative_weekly_en.json (sabit şablon, Claude yok) → xlsx + "Weekly Summary" PDF (verify dahil) → ekli mail.
+- Zamanlayıcı: scheduler/register_tasks.ps1 (\CreditRisk\; -Remove ile kaldırma). CRA_MonthlyLoad ayın 1'i 08:00 (release-next + run), CRA_MonthlyAIReview ayın 1'i 10:00 (yeni yükleme yoksa atlar; logs/last_ai_review_load.txt), CRA_WeeklySummary Pzt 09:00. Oturum açıkken çalışır, kaçırılan görev açılışta, uykudan uyandırır. Log: logs/scheduler_<görev>_<zaman>.log; FAILED → Mail B, AI review bitince "OK" bildirimi (yedek yol).
+- AI review: `claude -p "/monthly-review ..."` dar izin listesiyle (Read/Write/Edit/Skill, reporting + query.ps1 komutları, Gmail create/get_draft); send/forward/reply/delete yasak. Kabuk komutları Bash kalıplarıyla (PowerShell kalıbı eşleşmedi).
+- Gösterim (2026-11-29): yedek → 2026-11 geri alındı (load 13) → görev yeniden yükledi. İlk denemede veri tamam ama sarmalayıcı yanlış FAILED dedi (PS 5.1 stderr) → düzeltildi, load 14 geri alınıp tekrar: görev OK, load_id=15, fact 307.511, triggered_by scheduler:monthly_load. AI review görevi: run 20261129_013524, Gmail taslağı r6252466786365934471 (alıcı/konu get_draft ile doğrulandı, gönderilmedi). Test mailleri (uyarı + ekli haftalık) ulaştı.
+- pytest 53/53.
 
 ## Faz 4 notları
 - sql/009: usp_refresh_dimensions, usp_build_ratio_bands (bir kez; geçmişte ≥ history_min_rows satır yoksa üretmez), usp_build_fact (+ mutabakat THROW). Pipeline bunları her yüklemede çağırır.
@@ -130,6 +139,7 @@ Tam liste ve gerekçeler: docs/PLAN.md Bölüm 2.
 - `claude -p` + Gmail bağlantısı (Faz 7)
 
 ## Oturum notları
+- 2026-11-29: Zamanlanmış /monthly-review (claude -p) çalıştı. run_id 20261129_013524 (dönem 2024-12..2026-11). 2026-11 anomali değil. İşaretli: 2026-03 (revolving payı ↑, kredi/mal >1.25 payı ↓ – karışım yan etkisi), 2026-08 (temerrüt + kredi/mal >1.25 payı ↑, revolving ↓ – karışım; bant içi oran artmadı). ETL: 0 FAILED, 1 WARNING (2026-08). Çıktılar verify geçti, PNG kontrolü atlandı. Gmail TASLAĞI r6252466786365934471 (ek yok, gönderilmedi). Not: `PowerShell(.venv\...python.exe -m src.reporting *)` izni eşleşmedi → Bash biçimi kullanıldı.
 - 2026-11-29: Faz 6 tamamlandı (ai katmanı, what-if, claude_reader, facts/verify, xlsx/pptx/docx/PDF, skills, Gmail taslağı).
 - 2026-11-28: Faz 5 tamamlandı (PBIP üretici, 5 sayfa, 019/020, İngilizce mesajlar).
 - 2026-11-28: Faz 4 tamamlandı (009, 012, DATA_DICTIONARY, fact dolduruldu).

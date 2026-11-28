@@ -66,6 +66,7 @@ Kaggle CSV ─► Python (simülasyon + yükleme) ─► SQL Server (raw → cle
 | D-029 | Anomali referansı = o metrikte **işaretlenmemiş** önceki 6 ay (birleşik oran). Hesap `analytics.anomaly_monthly` tablosunda, `usp_build_anomaly_monthly` her yüklemede sırayla yeniden kurar; DQ z-skoru da buradan okur. Neden: anomali ayı sonraki ayların referansına girince 13 işaretin 8'i "yankı" alarmıydı. |
 | D-030 | `claude_reader` şifresi `tools/set_secret.py --generate` ile rastgele üretilir ve sadece Credential Manager'da durur (kimsenin bilmesi gerekmez; yenilemek için `--force`). Login şifresi SQL'e parametreyle gider. What-If yordamına `@max_credit_to_goods` eklendi (eşiği olan tek oran). |
 | D-031 | Gmail bağlantısı (Mail A) dosya eklerini sessizce düşürüyor (iki deneme, `get_draft` ile doğrulandı). Mail A taslağı sadece metin + dosya yolları; ekli raporlar Mail B (Python + uygulama şifresi, Faz 7). What-If hesabı tek yerde: `ai.fn_whatif_policy` (yordam + Power BI senaryo tablosu). |
+| D-032 | Otomasyon Windows Görev Zamanlayıcı ile (oturum açıkken, şifre saklanmaz). Haftalık özet sabit şablonlu (Claude yok, token yok); aylık AI değerlendirmesi sadece yeni yükleme varsa `claude -p` ile, dar izin listesi, sadece Gmail taslağı. Her görev sonucu log + hata/bitiş Mail B bildirimi. |
 
 ---
 

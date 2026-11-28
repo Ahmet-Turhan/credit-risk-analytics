@@ -37,7 +37,7 @@ def build(send: bool = True) -> list[Path]:
     write_narrative(data, run_dir)
     nar = load_narrative(run_dir, "en", data["facts"])          # lint + doldurma
     xlsx = build_xlsx(data, out_dir=run_dir)                     # verify_numbers içeride
-    docs = build_docx(data, nar, "en", run_dir, pdf=True)        # verify_numbers içeride
+    docs = build_docx(data, nar, "en", run_dir, pdf=True, weekly=True)        # verify_numbers içeride
     files = [xlsx, docs[-1]]                                     # Excel + PDF
     log.info("Haftalık özet hazır: %s", [p.name for p in files])
     if send:
