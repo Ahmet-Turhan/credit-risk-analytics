@@ -53,6 +53,7 @@ TABLES = [
     ("ETL Run Log", "vw_pbi_etl_run_log", set(), {}),
     ("DQ Check Result", "vw_pbi_dq_check_result", set(), {}),
     ("Quarantine Summary", "vw_pbi_quarantine_summary", set(), {}),
+    ("What-If Grid", "vw_pbi_whatif_grid", {"max_credit_to_goods"}, {"limit_label": "max_credit_to_goods"}),
 ]
 
 # (çok tarafı tablo, sütun, bir tarafı tablo, sütun)
@@ -94,6 +95,11 @@ MEASURES = [
     ("High Credit to Goods Share", "DIVIDE(CALCULATE([Total Applications], Applications[Credit To Goods Band] = 5), [Total Applications])", FMT_PCT, "Ratios"),
     ("Default Rate Cash", "CALCULATE([Default Rate], 'Contract Type'[Contract Type] = \"Cash loans\")", FMT_PCT, "Ratios"),
     ("Default Rate Revolving", "CALCULATE([Default Rate], 'Contract Type'[Contract Type] = \"Revolving loans\")", FMT_PCT, "Ratios"),
+    *[(f"WI {n}", f"VAR lim = SELECTEDVALUE('What-If Grid'[Limit Label], \"1.25\") RETURN "
+       f"CALCULATE(MAX('What-If Grid'[{c}]), 'What-If Grid'[Limit Label] = lim)", FMT_PCT, "What-If")
+      for n, c in [("Approval Rate", "Approval Rate"), ("Approved Default Rate", "Approved Default Rate"),
+                   ("Baseline Default Rate", "Baseline Default Rate"),
+                   ("Share of Defaults Avoided", "Share Of Defaults Avoided")]],
     ("Runs", "COUNTROWS('ETL Run Log')", FMT_INT, "DQ"),
     *[(f"{m} Text", f"FORMAT({expr}, \"{fmt}\", \"en-US\")" + (f" & \"{sfx}\"" if sfx else ""), None, "Display")
       for m, expr, fmt, sfx in [(*t, None) if len(t) == 3 else t for t in [
@@ -109,6 +115,10 @@ MEASURES = [
         ("Failed Runs", "[Failed Runs]", "#,0"),
         ("Rows Loaded", "[Rows Loaded] + 0", "#,0"),
         ("Rows Quarantined", "[Rows Quarantined] + 0", "#,0"),
+        ("WI Approval Rate", "[WI Approval Rate]", "0.00%"),
+        ("WI Approved Default Rate", "[WI Approved Default Rate]", "0.00%"),
+        ("WI Baseline Default Rate", "[WI Baseline Default Rate]", "0.00%"),
+        ("WI Share of Defaults Avoided", "[WI Share of Defaults Avoided]", "0.00%"),
     ]]],
     ("Failed Runs", "CALCULATE([Runs], 'ETL Run Log'[Status] = \"FAILED\") + 0", FMT_INT, "DQ"),
     ("Rows Loaded", "SUM('ETL Run Log'[Rows Clean])", FMT_INT, "DQ"),
@@ -462,7 +472,27 @@ def build_pages() -> list[Page]:
     p5.visual("tableEx", (840, 476, 420, 230),
               {"Values": [col("Quarantine Summary", c) for c in ("file_name", "reason_code", "rows_quarantined")]},
               title="Quarantined rows by reason")
-    return [p1, p2, p3, p4, p5]
+    p6 = Page("What-If: Credit-to-Goods Limit",
+              "Reject applications with credit-to-goods above the limit · calculation in SQL (ai.fn_whatif_policy)",
+              slicer=False)
+    p6.visual("slicer", (820, 6, 200, 64), {"Values": [col("What-If Grid", "limit_label")]},
+              objects={"data": [{"properties": {"mode": lit("Dropdown")}}],
+                       "selection": [{"properties": {"singleSelect": lit(True)}}]})
+    p6.cards(["WI Approval Rate", "WI Approved Default Rate", "WI Baseline Default Rate", "WI Share of Defaults Avoided"])
+    for i, (m, ttl) in enumerate([("WI Approval Rate", "Approval rate by limit"),
+                                  ("WI Approved Default Rate", "Default rate of approved applications by limit")]):
+        p6.visual("lineChart", (20 + i * 630, 204, 610, 280),
+                  {"Category": [col("What-If Grid", "limit_label")], "Y": [meas(m)]}, title=ttl, labels=True,
+                  sort=(col("What-If Grid", "limit_label"), "Ascending"),
+                  objects={"valueAxis": [{"properties": {"start": lit(0)}}],
+                           "lineStyles": [{"properties": {"lineChartType": lit("linear")}}]})
+    p6.visual("tableEx", (20, 500, 1240, 206),
+              {"Values": [col("What-If Grid", c) for c in ("limit_label", "approval_rate", "approved_default_rate",
+                                                          "rejected_default_rate", "defaults_avoided",
+                                                          "share_of_defaults_avoided", "default_rate_improvement")]},
+              title="Scenario grid (all loaded data; default selection 1.25)",
+              sort=(col("What-If Grid", "limit_label"), "Ascending"))
+    return [p1, p2, p3, p4, p5, p6]
 
 
 def write_report(pages: list[Page]) -> None:

@@ -1,0 +1,74 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "beaf21ddc30ba107d3ff",
+  "position": {
+    "x": 965,
+    "y": 84,
+    "z": 7000,
+    "width": 295,
+    "height": 104,
+    "tabOrder": 7000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "WI Share of Defaults Avoided Text"
+                }
+              },
+              "queryRef": "_Measures.WI Share of Defaults Avoided Text",
+              "nativeQueryRef": "WI Share of Defaults Avoided Text"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "categoryLabels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'WI Share of Defaults Avoided'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,140 @@
+table 'What-If Grid'
+	lineageTag: 1f6893e0-3592-5c9e-892b-4d9339dc97fb
+
+	column 'Max Credit To Goods'
+		dataType: double
+		formatString: 0.0000
+		isHidden
+		lineageTag: 83ce8f8d-2f67-55ed-9ac0-71cde68d9a96
+		summarizeBy: none
+		sourceColumn: max_credit_to_goods
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Limit Label'
+		dataType: string
+		sortByColumn: 'Max Credit To Goods'
+		lineageTag: 855c488c-7184-5d12-bea2-9e5bbb85b82f
+		summarizeBy: none
+		sourceColumn: limit_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column Applications
+		dataType: int64
+		formatString: #,0
+		lineageTag: 5fbc4ea4-5f75-5551-9510-f10cf0ea1d60
+		summarizeBy: none
+		sourceColumn: applications
+
+		annotation SummarizationSetBy = Automatic
+
+	column Defaults
+		dataType: int64
+		formatString: #,0
+		lineageTag: 78b7e086-d6c1-57ab-b638-3d390f417366
+		summarizeBy: none
+		sourceColumn: defaults
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Baseline Default Rate'
+		dataType: double
+		formatString: 0.00%
+		lineageTag: ce2e10bb-9f62-5bc1-acc2-0252e7a94b04
+		summarizeBy: none
+		sourceColumn: baseline_default_rate
+
+		annotation SummarizationSetBy = Automatic
+
+	column Approved
+		dataType: int64
+		formatString: #,0
+		lineageTag: 0f8eb68b-03c1-5a9f-95dd-00ec5afa1640
+		summarizeBy: none
+		sourceColumn: approved
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Approval Rate'
+		dataType: double
+		formatString: 0.00%
+		lineageTag: 8ff7deb5-818a-5ddd-843b-5bd40e0516df
+		summarizeBy: none
+		sourceColumn: approval_rate
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Approved Default Rate'
+		dataType: double
+		formatString: 0.00%
+		lineageTag: 91fae692-67e6-5b40-b114-c4d91e6acf54
+		summarizeBy: none
+		sourceColumn: approved_default_rate
+
+		annotation SummarizationSetBy = Automatic
+
+	column Rejected
+		dataType: int64
+		formatString: #,0
+		lineageTag: 3709515e-70a4-58e0-8d33-ca71b0d8373a
+		summarizeBy: none
+		sourceColumn: rejected
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Rejected Default Rate'
+		dataType: double
+		formatString: 0.00%
+		lineageTag: 931fd53e-61fc-5d14-80db-b17e7ac84b4f
+		summarizeBy: none
+		sourceColumn: rejected_default_rate
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Defaults Avoided'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 33e96bf3-c211-5a03-8712-0770eb598d27
+		summarizeBy: none
+		sourceColumn: defaults_avoided
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Share Of Defaults Avoided'
+		dataType: double
+		formatString: 0.0000
+		lineageTag: 50514bbc-d2bd-511a-aa18-a60c1143fe11
+		summarizeBy: none
+		sourceColumn: share_of_defaults_avoided
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Default Rate Improvement'
+		dataType: double
+		formatString: 0.00%
+		lineageTag: f1e90f76-3aec-58a6-849f-a494ad0d98f3
+		summarizeBy: none
+		sourceColumn: default_rate_improvement
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Rule Not Applicable'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 08e9b6a2-7714-5d4c-8d69-597b744d23cb
+		summarizeBy: none
+		sourceColumn: rule_not_applicable
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'What-If Grid' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="analytics",Item="vw_pbi_whatif_grid"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

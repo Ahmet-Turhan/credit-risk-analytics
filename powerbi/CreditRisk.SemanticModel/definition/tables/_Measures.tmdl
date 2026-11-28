@@ -79,6 +79,26 @@ table _Measures
 		displayFolder: Ratios
 		lineageTag: 79849da6-063c-5b67-bdee-3646dbe1dcc0
 
+	measure 'WI Approval Rate' = VAR lim = SELECTEDVALUE('What-If Grid'[Limit Label], "1.25") RETURN CALCULATE(MAX('What-If Grid'[Approval Rate]), 'What-If Grid'[Limit Label] = lim)
+		formatString: 0.00%
+		displayFolder: What-If
+		lineageTag: 3dc52fe1-2aea-5538-8035-655d08c54f2f
+
+	measure 'WI Approved Default Rate' = VAR lim = SELECTEDVALUE('What-If Grid'[Limit Label], "1.25") RETURN CALCULATE(MAX('What-If Grid'[Approved Default Rate]), 'What-If Grid'[Limit Label] = lim)
+		formatString: 0.00%
+		displayFolder: What-If
+		lineageTag: 0a31f8d5-c3d8-5499-9437-803eef8cf0ca
+
+	measure 'WI Baseline Default Rate' = VAR lim = SELECTEDVALUE('What-If Grid'[Limit Label], "1.25") RETURN CALCULATE(MAX('What-If Grid'[Baseline Default Rate]), 'What-If Grid'[Limit Label] = lim)
+		formatString: 0.00%
+		displayFolder: What-If
+		lineageTag: 49474819-cf9f-508c-8c66-b70985657713
+
+	measure 'WI Share of Defaults Avoided' = VAR lim = SELECTEDVALUE('What-If Grid'[Limit Label], "1.25") RETURN CALCULATE(MAX('What-If Grid'[Share Of Defaults Avoided]), 'What-If Grid'[Limit Label] = lim)
+		formatString: 0.00%
+		displayFolder: What-If
+		lineageTag: 3a9bdd56-9191-5ee5-8871-54f9c12a42a1
+
 	measure Runs = COUNTROWS('ETL Run Log')
 		formatString: #,0
 		displayFolder: DQ
@@ -131,6 +151,22 @@ table _Measures
 	measure 'Rows Quarantined Text' = FORMAT([Rows Quarantined] + 0, "#,0", "en-US")
 		displayFolder: Display
 		lineageTag: 415c1137-c31e-5f71-9991-7df438d110f5
+
+	measure 'WI Approval Rate Text' = FORMAT([WI Approval Rate], "0.00%", "en-US")
+		displayFolder: Display
+		lineageTag: e65dcf48-d844-5896-bd9a-131742aab14e
+
+	measure 'WI Approved Default Rate Text' = FORMAT([WI Approved Default Rate], "0.00%", "en-US")
+		displayFolder: Display
+		lineageTag: 205faeb2-4720-5e4a-9b5c-fad42e2d2346
+
+	measure 'WI Baseline Default Rate Text' = FORMAT([WI Baseline Default Rate], "0.00%", "en-US")
+		displayFolder: Display
+		lineageTag: 45d21829-9bba-5a11-9af8-4be440538285
+
+	measure 'WI Share of Defaults Avoided Text' = FORMAT([WI Share of Defaults Avoided], "0.00%", "en-US")
+		displayFolder: Display
+		lineageTag: d8d8b2eb-f152-5388-93b0-e06f23257bea
 
 	measure 'Failed Runs' = CALCULATE([Runs], 'ETL Run Log'[Status] = "FAILED") + 0
 		formatString: #,0

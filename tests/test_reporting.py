@@ -14,7 +14,7 @@ from src.pipeline.load import process_file
 @pytest.mark.parametrize("v,u,en,tr", [
     (307511, "count", "307,511", "307.511"), (0.080729, "rate", "8.07%", "%8,07"),
     (1.5134, "ratio", "1.51", "1,51"), (184207084195.5, "amount", "184.2bn", "184,2 mlr"),
-    (29.16, "z", "29.2", "29,2"), (None, "rate", "n/a", "yok")])
+    (29.16, "z", "29.2", "29,2"), (0.006453, "pp", "0.65 pp", "0,65 puan"), (None, "rate", "n/a", "yok")])
 def test_display(v, u, en, tr):
     assert display(v, u, "en") == en and display(v, u, "tr") == tr
 
@@ -71,3 +71,19 @@ def test_collect_from_test_db(db, small_limits):
     assert data["facts"]["kpi.default_rate"]["display_en"] == "10.00%"
     assert data["facts"]["whatif.ctg125.applications"]["source_view"] == "ai.usp_whatif_policy"
     assert all(f["query"] and f["run_id"] == data["run_id"] for f in data["facts"].values())
+
+
+def test_narrative_rejects_handwritten_numbers_and_unknown_facts(tmp_path):
+    import json
+    from src.reporting.narrative import NarrativeError, load as load_narrative
+    facts = _data()["facts"]
+    good = {"sections": {"summary": ["Default rate {kpi.default_rate} on {kpi.applications} applications; lift 1.25 rule."]},
+            "hypotheses": {"anomalies": ["Maybe a campaign."]}}
+    (tmp_path / "narrative.json").write_text(json.dumps(good), encoding="utf-8")
+    out = load_narrative(tmp_path, "en", facts)
+    assert out["summary"] == ["Default rate 8.00% on 1,000 applications; lift 1.25 rule."]
+    for bad in ({"sections": {"summary": ["Default rate is 8.4% this month"]}},
+                {"sections": {"summary": ["Rate {kpi.not_a_fact}"]}}):
+        (tmp_path / "narrative.json").write_text(json.dumps(bad), encoding="utf-8")
+        with pytest.raises(NarrativeError):
+            load_narrative(tmp_path, "en", facts)

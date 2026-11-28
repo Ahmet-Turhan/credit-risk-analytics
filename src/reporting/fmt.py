@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-UNITS = ("count", "rate", "ratio", "amount", "z", "text")
+UNITS = ("count", "rate", "pp", "ratio", "amount", "z", "text")   # pp = yüzde puan (oran farkı)
 
 
 def _num(x) -> float:
@@ -27,6 +27,8 @@ def display(value, unit: str, lang: str = "en") -> str:
     if unit == "rate":
         s = _group(f"{v * 100:,.2f}", lang)
         return f"{s}%" if lang == "en" else f"%{s}"
+    if unit == "pp":
+        return _group(f"{v * 100:,.2f}", lang) + (" pp" if lang == "en" else " puan")
     if unit == "ratio":
         return _group(f"{v:,.2f}", lang)
     if unit == "z":

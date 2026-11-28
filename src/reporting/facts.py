@@ -15,7 +15,8 @@ from tools.query import connect_reader
 from .fmt import display
 
 REPORTS = ROOT / "reports"
-WHATIF_SCENARIOS = {"ctg125": "EXEC ai.usp_whatif_policy @max_credit_to_goods = 1.25"}
+WHATIF_SCENARIOS = {f"ctg{k}": f"EXEC ai.usp_whatif_policy @max_credit_to_goods = {v}"
+                    for k, v in [("115", "1.15"), ("120", "1.20"), ("125", "1.25"), ("130", "1.30")]}
 
 
 def unit_of(col: str) -> str:
@@ -23,6 +24,8 @@ def unit_of(col: str) -> str:
     c = col.lower()
     if c == "z_score":
         return "z"
+    if c == "default_rate_improvement":
+        return "pp"
     if c in ("total_credit", "avg_credit", "total_credit_loaded"):
         return "amount"
     if "rate" in c or "share" in c or c in ("value", "ref_value_6m", "metric_value_rate"):
@@ -104,8 +107,8 @@ class Collector:
             d = dict(zip(cols, r))
             if d["is_anomaly"] == "Yes":
                 base = f"anomaly.{_slug(d['year_month'])}.{d['metric']}"
-                for c in ("value", "ref_value_6m", "z_score", "applications", "ref_months"):
-                    self.add(f"{base}.{c}", d[c], "text" if c == "ref_months" else unit_of(c),
+                for c in ("year_month", "value", "ref_value_6m", "z_score", "applications", "ref_months"):
+                    self.add(f"{base}.{c}", d[c], "text" if c in ("ref_months", "year_month") else unit_of(c),
                              "ai.vw_anomaly_monthly", sql)
 
         # Segment riski + en riskli 5

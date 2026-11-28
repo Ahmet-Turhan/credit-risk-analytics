@@ -15,7 +15,7 @@ from .verify import verify_xlsx
 
 THEME = json.loads((ROOT / "templates" / "theme.json").read_text(encoding="utf-8"))
 NAVY, INK2 = THEME["ink"]["primary"].lstrip("#"), THEME["ink"]["secondary"].lstrip("#")
-NUMFMT = {"count": "#,##0", "rate": "0.00%", "ratio": "0.00", "z": "0.0", "amount": "#,##0", "text": "@"}
+NUMFMT = {"count": "#,##0", "rate": "0.00%", "pp": "0.00%", "ratio": "0.00", "z": "0.0", "amount": "#,##0", "text": "@"}
 
 SHEETS = [  # (sayfa, tablo, başlık)
     ("Monthly Trend", "kpi_monthly", "Monthly KPIs"),

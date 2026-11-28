@@ -1,0 +1,73 @@
+"""Sabit başlık/etiketler (EN/TR). Sayı içermez (verify_numbers)."""
+L = {
+    "en": {
+        "title": "Credit Risk Review", "subtitle": "Home Credit application portfolio · AI-assisted analysis",
+        "summary": "Executive summary", "kpi": "Portfolio KPIs", "segments": "Segment risk",
+        "thresholds": "Affordability thresholds", "products": "Cash vs revolving loans",
+        "anomalies": "Monthly anomalies", "whatif": "What-if: credit-to-goods limit",
+        "recommendations": "Recommendations", "method": "Method, assumptions & sources",
+        "hyp": "Hypothesis (not verified)", "source": "Source", "period": "Period", "run": "run_id",
+        "applications": "Applications", "default_rate": "Default rate", "defaults": "Defaults",
+        "total_credit": "Total credit", "dr_month": "Default rate by month", "lift": "Lift",
+        "top5": "Riskiest segments by lift (≥ 1,000 applications)", "ctg_lift": "Lift by credit-to-goods band",
+        "detail": "Detailed report", "generated": "Generated",
+        "cols": {"dimension": "Dimension", "segment": "Segment", "applications": "Applications",
+                 "default_rate": "Default rate", "lift": "Lift", "contract_type": "Contract type",
+                 "share_of_applications": "Share", "avg_credit": "Avg credit",
+                 "credit_to_income_portfolio": "Credit/income", "year_month": "Month", "metric": "Metric",
+                 "value": "Value", "ref_value_6m": "Reference", "z_score": "z",
+                 "max_credit_to_goods": "Limit", "approval_rate": "Approval rate",
+                 "approved_default_rate": "Default rate (approved)",
+                 "share_of_defaults_avoided": "Defaults avoided", "ratio": "Ratio", "band_label": "Band",
+                 "is_small_sample": "Small sample"},
+        "method_lines": [
+            "Data: Kaggle Home Credit application_train; application dates are simulated over two years "
+            "with planted anomalies (docs/simulation.md).",
+            "Outcome (TARGET) is known at application time in monthly files – a simplification.",
+            "All numbers come from facts.json, collected from the ai views of CreditRiskDW by a read-only account; "
+            "every number in this document is checked against it (verify_numbers).",
+            "Rates are ratios of sums. Lift = segment default rate / overall. Minimum group 1,000 applications.",
+            "Anomaly: binomial z-score vs previous six unflagged months; flag above three.",
+            "Annuity period is not documented in the source; annuity-to-income is used as a relative measure.",
+            "Gender and family status are descriptive only and never used in recommendations.",
+        ],
+    },
+    "tr": {
+        "title": "Kredi Riski Değerlendirmesi", "subtitle": "Home Credit başvuru portföyü · yapay zekâ destekli analiz",
+        "summary": "Yönetici özeti", "kpi": "Portföy göstergeleri", "segments": "Segment riski",
+        "thresholds": "Ödeme gücü eşikleri", "products": "Nakit ve döner krediler",
+        "anomalies": "Aylık anomaliler", "whatif": "Senaryo: kredi/mal fiyatı sınırı",
+        "recommendations": "Öneriler", "method": "Yöntem, varsayımlar ve kaynaklar",
+        "hyp": "Hipotez (doğrulanmadı)", "source": "Kaynak", "period": "Dönem", "run": "run_id",
+        "applications": "Başvuru", "default_rate": "Temerrüt oranı", "defaults": "Temerrüt",
+        "total_credit": "Toplam kredi", "dr_month": "Aylık temerrüt oranı", "lift": "Lift",
+        "top5": "Lift'e göre en riskli segmentler (≥ 1.000 başvuru)", "ctg_lift": "Kredi/mal fiyatı bandına göre lift",
+        "detail": "Detaylı rapor", "generated": "Oluşturulma",
+        "cols": {"dimension": "Boyut", "segment": "Segment", "applications": "Başvuru",
+                 "default_rate": "Temerrüt oranı", "lift": "Lift", "contract_type": "Sözleşme tipi",
+                 "share_of_applications": "Pay", "avg_credit": "Ort. kredi",
+                 "credit_to_income_portfolio": "Kredi/gelir", "year_month": "Ay", "metric": "Metrik",
+                 "value": "Değer", "ref_value_6m": "Referans", "z_score": "z",
+                 "max_credit_to_goods": "Sınır", "approval_rate": "Onay oranı",
+                 "approved_default_rate": "Temerrüt (onaylanan)",
+                 "share_of_defaults_avoided": "Önlenen temerrüt", "ratio": "Oran", "band_label": "Bant",
+                 "is_small_sample": "Küçük örneklem"},
+        "method_lines": [
+            "Veri: Kaggle Home Credit application_train; başvuru tarihleri iki yıla simüle edildi, "
+            "anomaliler bilerek yerleştirildi (docs/simulation.md).",
+            "Aylık dosyalarda sonuç (TARGET) başvuru anında biliniyor – bir basitleştirme.",
+            "Tüm sayılar facts.json'dan gelir (CreditRiskDW ai view'ları, salt-okunur hesap); "
+            "belgedeki her sayı onunla karşılaştırılır (verify_numbers).",
+            "Oranlar toplamlardan hesaplanır. Lift = segment temerrüt oranı / genel. En küçük grup 1.000 başvuru.",
+            "Anomali: işaretlenmemiş önceki altı aya göre binom z-skoru; üçün üstü işaretlenir.",
+            "Taksit periyodu kaynakta belirtilmemiş; taksit/gelir göreli ölçü olarak kullanıldı.",
+            "Cinsiyet ve aile durumu yalnızca tanımlayıcıdır, önerilerde kullanılmaz.",
+        ],
+    },
+}
+METRIC_NAMES = {
+    "en": {"default_rate": "Default rate", "revolving_share": "Revolving share",
+           "high_credit_to_goods_share": "Credit-to-goods > 1.25 share"},
+    "tr": {"default_rate": "Temerrüt oranı", "revolving_share": "Döner kredi payı",
+           "high_credit_to_goods_share": "Kredi/mal fiyatı > 1,25 payı"},
+}

@@ -34,4 +34,5 @@ ref table 'Ratio Threshold'
 ref table 'ETL Run Log'
 ref table 'DQ Check Result'
 ref table 'Quarantine Summary'
+ref table 'What-If Grid'
 ref table _Measures

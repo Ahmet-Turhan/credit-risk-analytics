@@ -273,3 +273,22 @@ Top 5 rows of `vw_pbi_segment_risk` by `risk_rank` (≥ 1,000 applications, Unkn
 | `ai.vw_etl_status` | last 200 runs | pipeline status |
 | `ai.vw_dq_summary` | last 200 checks | with file and period |
 | `ai.usp_whatif_policy` | 1 row | `@max_credit_to_income`, `@max_annuity_to_income`, `@max_credit_to_goods`, `@from_month`, `@to_month` → approval_rate, approved/rejected default rate, defaults_avoided, default_rate_improvement. Rejects rows with ratio **> limit**; rows with an empty ratio are not rejected by that rule (`rule_not_applicable`). |
+
+### analytics.vw_pbi_whatif_grid
+What-If page: one row per credit-to-goods limit (1.00 … 1.50, step 0.05), all loaded data. Same calculation as `ai.usp_whatif_policy` (`ai.fn_whatif_policy`).
+| Column | Description |
+|---|---|
+| `max_credit_to_goods` | Limit: applications with credit-to-goods **above** it are rejected |
+| `limit_label` | Limit as text (slicer) |
+| `applications` | All applications |
+| `defaults` | All defaults |
+| `baseline_default_rate` | Default rate without the rule |
+| `approved` | Applications kept |
+| `approval_rate` | `approved / applications` |
+| `approved_default_rate` | Default rate of kept applications |
+| `rejected` | Applications rejected by the rule |
+| `rejected_default_rate` | Default rate of rejected applications |
+| `defaults_avoided` | Defaults among rejected applications |
+| `share_of_defaults_avoided` | `defaults_avoided / defaults` |
+| `default_rate_improvement` | `baseline_default_rate − approved_default_rate` (percentage points) |
+| `rule_not_applicable` | Applications without goods price (revolving) – never rejected by this rule |
