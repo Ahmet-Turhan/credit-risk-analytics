@@ -1,11 +1,11 @@
-"""Simülasyon: kaynak başvurulara 24 aylık başvuru tarihi atar ve aylık dosyalar üretir (D-008, D-024).
+"""Simulation: assigns application dates over 24 months to the source applications and writes monthly files (D-008, D-024).
 
-- Yeni satır uydurulmaz, hiçbir değer değiştirilmez; sadece `application_date` eklenir.
-- Tarih, başvurunun gerçek haftanın günüyle (WEEKDAY_APPR_PROCESS_START) uyumlu seçilir.
-- Yerleştirilmiş anomaliler: belirli satır gruplarının o aya düşme olasılığı artırılır (ağırlık).
-Çıktı: data/pending/applications_history.csv (ilk 12 ay) + applications_YYYY_MM.csv (sonraki 12 ay)
+- No rows are invented and no values are changed; only `application_date` is added.
+- The date matches the application's real weekday (WEEKDAY_APPR_PROCESS_START).
+- Planted anomalies: certain row groups get a higher probability (weight) of falling into a given month.
+Output: data/pending/applications_history.csv (first 12 months) + applications_YYYY_MM.csv (next 12 months)
        + data/pending/manifest.json
-Kullanım: .venv\\Scripts\\python.exe -m src.simulation build [--force]
+Usage: .venv\\Scripts\\python.exe -m src.simulation build [--force]
 """
 from __future__ import annotations
 
@@ -25,16 +25,16 @@ SEED = 42
 MONTHS = pd.period_range("2024-12", "2026-11", freq="M")
 HISTORY_MONTHS = 12
 
-# Yerleştirilmiş anomaliler: (ay, satır seçici adı, ağırlık çarpanı)
-REVOLVING_BOOST = ("2026-03", 2.0)   # döner kredilerin o aya düşme ağırlığı ×2
-HIGH_CTG_BOOST = ("2026-08", 3.0)    # kredi/mal fiyatı > 1,25 olanların ağırlığı ×3
-HIGH_CTG_LIMIT = 1.25                # kredi, mal fiyatını %25'ten fazla aşıyor
+# Planted anomalies: (month, weight multiplier)
+REVOLVING_BOOST = ("2026-03", 2.0)   # revolving loans: weight for that month ×2
+HIGH_CTG_BOOST = ("2026-08", 3.0)    # credit/goods price > 1.25: weight ×3
+HIGH_CTG_LIMIT = 1.25                # credit exceeds the goods price by more than 25%
 
 WEEKDAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]
 
 
 def anomaly_flags(df: pd.DataFrame) -> pd.DataFrame:
-    """Anomali gruplarını işaretler (df: metin sütunlu kaynak)."""
+    """Flags the anomaly groups (df: source with text columns)."""
     credit = pd.to_numeric(df["AMT_CREDIT"], errors="coerce")
     goods = pd.to_numeric(df["AMT_GOODS_PRICE"], errors="coerce")
     return pd.DataFrame({
@@ -44,12 +44,12 @@ def anomaly_flags(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def assign_dates(df: pd.DataFrame, seed: int = SEED) -> pd.Series:
-    """Her satıra bir application_date (Timestamp) atar. Aynı seed → aynı sonuç."""
+    """Assigns an application_date (Timestamp) to every row. Same seed → same result."""
     rng = np.random.default_rng(seed)
     flags = anomaly_flags(df)
     month_idx = {str(m): i for i, m in enumerate(MONTHS)}
 
-    # 1) Ay ataması: satır grubu (profil) başına ağırlık vektörü
+    # 1) Month assignment: one weight vector per row group (profile)
     month_of_row = np.empty(len(df), dtype=np.int64)
     profiles = flags["is_revolving"].astype(int) * 2 + flags["is_high_ctg"].astype(int)
     for prof in sorted(profiles.unique()):
@@ -61,10 +61,10 @@ def assign_dates(df: pd.DataFrame, seed: int = SEED) -> pd.Series:
         pos = np.flatnonzero(profiles.to_numpy() == prof)
         month_of_row[pos] = rng.choice(len(MONTHS), size=len(pos), p=w / w.sum())
 
-    # 2) Gün ataması: o ayın, başvurunun haftanın gününe denk gelen günlerinden biri
+    # 2) Day assignment: one of that month's days that falls on the application's weekday
     weekday = df["WEEKDAY_APPR_PROCESS_START"].map({d: i for i, d in enumerate(WEEKDAYS)}).to_numpy()
     if np.isnan(weekday.astype(float)).any():
-        raise ValueError("WEEKDAY_APPR_PROCESS_START içinde beklenmeyen değer var.")
+        raise ValueError("Unexpected value in WEEKDAY_APPR_PROCESS_START.")
     dates = np.empty(len(df), dtype="datetime64[ns]")
     for mi, m in enumerate(MONTHS):
         days = pd.date_range(m.start_time, m.end_time.normalize(), freq="D")
@@ -88,11 +88,11 @@ def build(force: bool = False) -> dict:
     PENDING.mkdir(parents=True, exist_ok=True)
     existing = list(PENDING.glob("applications_*.csv"))
     if existing and not force:
-        sys.exit(f"data/pending içinde {len(existing)} dosya var. Yeniden üretmek için --force kullanın.")
+        sys.exit(f"data/pending already has {len(existing)} files. Use --force to regenerate.")
     for p in existing:
-        p.unlink()   # deterministik çıktı: aynı seed ile birebir yeniden üretilir
+        p.unlink()   # deterministic output: the same seed reproduces it exactly
 
-    # Metin olarak oku: değerler kaynaktaki biçimiyle (ör. "1.0", "8.17e-08", boş) aynen yazılır
+    # Read as text: values are written exactly as in the source (e.g. "1.0", "8.17e-08", empty)
     src = pd.read_csv(SOURCE, dtype=str, keep_default_na=False)
     src.insert(0, "application_date", assign_dates(src).dt.strftime("%Y-%m-%d"))
     src = src.sort_values(["application_date", "SK_ID_CURR"], kind="stable")
@@ -113,7 +113,7 @@ def build(force: bool = False) -> dict:
                                   "sha256": _sha256(path)})
     total = sum(f["rows"] for f in manifest["files"])
     if total != len(src):
-        raise RuntimeError(f"Satır mutabakatı tutmadı: {total} != {len(src)}")
+        raise RuntimeError(f"Row reconciliation failed: {total} != {len(src)}")
     (PENDING / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
     return manifest
 

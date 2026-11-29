@@ -1,13 +1,13 @@
-"""Gizli bilgiler: SADECE Windows Credential Manager (keyring). Koda, dosyaya, log'a, ekrana yazılmaz."""
+"""Secrets: ONLY Windows Credential Manager (keyring). Never written to code, files, logs or the screen."""
 from __future__ import annotations
 
 import keyring
 
 SERVICE_PREFIX = "credit-risk-analytics"
-# ad → (servis, kullanıcı)
+# name → (service, user)
 SECRETS = {
     "claude_reader": (f"{SERVICE_PREFIX}/claude_reader", "claude_reader"),
-    "gmail": (f"{SERVICE_PREFIX}/gmail", "app_password"),   # Faz 7
+    "gmail": (f"{SERVICE_PREFIX}/gmail", "app_password"),   # Mail B
 }
 
 
@@ -15,7 +15,7 @@ def get_secret(name: str) -> str:
     service, user = SECRETS[name]
     value = keyring.get_password(service, user)
     if not value:
-        raise RuntimeError(f"Gizli bilgi yok: '{name}'. Önce: tools\\set_secret.ps1 {name}")
+        raise RuntimeError(f"Secret not found: '{name}'. First run: tools\\set_secret.ps1 {name}")
     return value
 
 

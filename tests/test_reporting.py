@@ -50,7 +50,7 @@ def test_formula_is_rejected(tmp_path):
     wb = load_workbook(path)
     wb["Monthly Trend"]["E5"] = "=B5*2"
     wb.save(path)
-    assert any("formül" in p for p in verify_xlsx(path, _data()))
+    assert any("formula" in p for p in verify_xlsx(path, _data()))
 
 
 def test_texts_allow_facts_and_constants():

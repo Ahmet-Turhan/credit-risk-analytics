@@ -1,5 +1,5 @@
-"""Haftalık sabit şablonlu özet (Mail B): facts topla → şablon anlatı → xlsx + docx/PDF (verify dahil) → mail.
-Claude kullanılmaz; yorum yazmaz, sadece güncel olguları şablona yerleştirir."""
+"""Weekly fixed-template summary (Mail B): collect facts → template narrative → xlsx + docx/PDF (incl. verify) → mail.
+Claude is not used; nothing is interpreted, current facts are only placed into the template."""
 from __future__ import annotations
 
 import json
@@ -16,7 +16,7 @@ TEMPLATE = ROOT / "templates" / "narrative_weekly_en.json"
 
 
 def write_narrative(data: dict, run_dir: Path) -> Path:
-    """Şablonu run klasörüne narrative.json olarak yazar ({lastm.X} → month.<son ay>.X)."""
+    """Writes the template to the run folder as narrative.json ({lastm.X} → month.<last month>.X)."""
     t = json.loads(TEMPLATE.read_text(encoding="utf-8"))
     last = "month." + data["facts"]["kpi.last_month"]["value"].replace("-", "_") + "."
     sections = {s: [x.replace("{lastm.", "{" + last) for x in xs] for s, xs in t["sections"].items()}
@@ -36,10 +36,10 @@ def build(send: bool = True) -> list[Path]:
     data, run_dir = facts.load(fpath), fpath.parent
     write_narrative(data, run_dir)
     nar = load_narrative(run_dir, "en", data["facts"])          # lint + doldurma
-    xlsx = build_xlsx(data, out_dir=run_dir)                     # verify_numbers içeride
-    docs = build_docx(data, nar, "en", run_dir, pdf=True, weekly=True)        # verify_numbers içeride
+    xlsx = build_xlsx(data, out_dir=run_dir)                     # runs verify_numbers
+    docs = build_docx(data, nar, "en", run_dir, pdf=True, weekly=True)        # runs verify_numbers
     files = [xlsx, docs[-1]]                                     # Excel + PDF
-    log.info("Haftalık özet hazır: %s", [p.name for p in files])
+    log.info("Weekly summary ready: %s", [p.name for p in files])
     if send:
         f = data["facts"]
         body = "\n".join([

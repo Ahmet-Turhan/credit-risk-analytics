@@ -1,5 +1,5 @@
-"""Detaylı rapor (docx + isteğe bağlı PDF, Word ile). Sayılar facts.json'dan, metin narrative.json'dan.
-Her bölüm sonunda kaynak notu; sonda "Assumptions & Method". Geçici dosya → verify_numbers → son dosya."""
+"""Detailed report (docx + optional PDF via Word). Numbers from facts.json, text from narrative.json.
+A source note ends every section; "Assumptions & Method" at the end. Temp file → verify_numbers → final file."""
 from __future__ import annotations
 
 import json
@@ -30,7 +30,7 @@ def _shade(cell, hex_color: str):
 class Report:
     def __init__(self, data: dict, lang: str, weekly: bool = False):
         self.d, self.lang, self.l = data, lang, L[lang]
-        if weekly:   # haftalık sabit şablon: farklı başlık
+        if weekly:   # weekly fixed template: different title
             self.l = {**self.l, "title": "Weekly Summary", "detail": "Fixed-template report"}
         self.doc = Document()
         st = self.doc.styles["Normal"]
@@ -145,7 +145,7 @@ def build(data: dict, nar: dict, lang: str, out_dir: Path, pdf: bool = False, we
     problems = verify_texts(extract_docx(tmp), data)
     if problems:
         tmp.unlink()
-        raise SystemExit("verify_numbers BAŞARISIZ – docx üretilmedi:\n  " + "\n  ".join(problems[:30]))
+        raise SystemExit("verify_numbers FAILED – docx not produced:\n  " + "\n  ".join(problems[:30]))
     tmp.replace(final)
     out = [final]
     if pdf:

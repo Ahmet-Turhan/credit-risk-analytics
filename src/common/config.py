@@ -1,4 +1,4 @@
-"""Ayarları config/settings.toml'dan okur. Şifre içermez."""
+"""Reads settings from config/settings.toml. Contains no secrets."""
 from __future__ import annotations
 
 import os
@@ -13,14 +13,14 @@ ROOT = Path(__file__).resolve().parents[2]
 def settings() -> dict:
     with (ROOT / "config" / "settings.toml").open("rb") as f:
         cfg = tomllib.load(f)
-    # Test veritabanı gibi geçersiz kılmalar
+    # Overrides such as the test database
     if db := os.environ.get("CRA_DATABASE"):
         cfg["database"]["database"] = db
     return cfg
 
 
 def path(name: str) -> Path:
-    """[paths] altındaki klasörün mutlak yolu (yoksa oluşturur)."""
+    """Absolute path of a folder under [paths] (created if missing)."""
     p = ROOT / settings()["paths"][name]
     p.mkdir(parents=True, exist_ok=True)
     return p

@@ -1,6 +1,6 @@
-"""facts.json toplama (sıfır halüsinasyon, D-014). Kaynak SADECE ai.* (claude_reader). Python hesap yapmaz.
-Her olgu: id, value, unit, display_en, display_tr, source_view, query, period, run_id, generated_at.
-Tablolar (Excel sayfaları ve grafikler için) da kaynak sorgusuyla birlikte saklanır.
+"""facts.json collection (zero hallucination, D-014). Source is ONLY ai.* (claude_reader). Python computes nothing.
+Each fact: id, value, unit, display_en, display_tr, source_view, query, period, run_id, generated_at.
+Tables (for Excel sheets and charts) are stored together with their source query.
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ WHATIF_SCENARIOS = {f"ctg{k}": f"EXEC ai.usp_whatif_policy @max_credit_to_goods 
 
 
 def unit_of(col: str) -> str:
-    """Sütun adından birim (biçimleme için; değer değişmez)."""
+    """Unit from the column name (for formatting; the value is unchanged)."""
     c = col.lower()
     if c == "z_score":
         return "z"
@@ -71,7 +71,7 @@ class Collector:
 
     def add(self, fid: str, value, unit: str, view: str, sql: str):
         if fid in self.facts:
-            raise ValueError(f"Yinelenen olgu kimliği: {fid}")
+            raise ValueError(f"Duplicate fact id: {fid}")
         self.facts[fid] = {"id": fid, "value": value, "unit": unit, "display_en": display(value, unit, "en"),
                            "display_tr": display(value, unit, "tr"), "source_view": view, "query": sql,
                            "period": self.period, "run_id": self.run_id, "generated_at": self.generated_at}
@@ -91,7 +91,7 @@ class Collector:
         for c, v in k.items():
             self.add(f"kpi.{c}", v, unit_of(c), "ai.vw_kpi_overall", sql)
 
-        # Aylık
+        # Monthly
         sql = "SELECT * FROM ai.vw_kpi_monthly ORDER BY year_month"
         cols, rows = self.table("kpi_monthly", "ai.vw_kpi_monthly", sql)
         for r in rows:
@@ -100,7 +100,7 @@ class Collector:
                 if c != "year_month":
                     self.add(f"month.{_slug(d['year_month'])}.{c}", v, unit_of(c), "ai.vw_kpi_monthly", sql)
 
-        # Anomaliler (sadece işaretliler olgu; tümü tablo)
+        # Anomalies (only flagged ones become facts; all go to the table)
         sql = "SELECT * FROM ai.vw_anomaly_monthly ORDER BY metric, year_month"
         cols, rows = self.table("anomaly_monthly", "ai.vw_anomaly_monthly", sql)
         for r in rows:
@@ -111,7 +111,7 @@ class Collector:
                     self.add(f"{base}.{c}", d[c], "text" if c in ("ref_months", "year_month") else unit_of(c),
                              "ai.vw_anomaly_monthly", sql)
 
-        # Segment riski + en riskli 5
+        # Segment risk + top 5 riskiest
         sql = "SELECT * FROM ai.vw_segment_risk ORDER BY dimension, sort_order, segment"
         cols, rows = self.table("segment_risk", "ai.vw_segment_risk", sql)
         for r in rows:
@@ -120,7 +120,7 @@ class Collector:
                 for c in ("dimension", "segment", "applications", "default_rate", "lift"):
                     self.add(f"seg.top{d['risk_rank']}.{c}", d[c], unit_of(c), "ai.vw_segment_risk", sql)
 
-        # Oran bantları + eşik
+        # Ratio bands + threshold
         sql = "SELECT * FROM ai.vw_ratio_bands ORDER BY ratio, band_no"
         cols, rows = self.table("ratio_bands", "ai.vw_ratio_bands", sql)
         for r in rows:
@@ -132,7 +132,7 @@ class Collector:
         for ratio, ml in self.query(sql)[1]:
             self.add(f"ratio.{_slug(ratio)}.max_lift", ml, "ratio", "ai.vw_ratio_bands", sql)
 
-        # Ürün karşılaştırması
+        # Product comparison
         sql = "SELECT * FROM ai.vw_product_compare ORDER BY contract_type"
         cols, rows = self.table("product_compare", "ai.vw_product_compare", sql)
         for r in rows:
@@ -141,14 +141,14 @@ class Collector:
                 if c != "contract_type":
                     self.add(f"product.{_slug(d['contract_type'])}.{c}", v, unit_of(c), "ai.vw_product_compare", sql)
 
-        # What-if senaryoları (hesap SQL yordamında)
+        # What-if scenarios (calculated in the SQL procedure)
         for key, sql in WHATIF_SCENARIOS.items():
             cols, rows = self.table(f"whatif_{key}", "ai.usp_whatif_policy", sql)
             for c, v in zip(cols, rows[0]):
                 if c not in ("from_month", "to_month"):
                     self.add(f"whatif.{key}.{c}", v, unit_of(c), "ai.usp_whatif_policy", sql)
 
-        # Pipeline ve veri kalitesi
+        # Pipeline and data quality
         self.table("etl_status", "ai.vw_etl_status", "SELECT * FROM ai.vw_etl_status ORDER BY run_id DESC")
         self.table("dq_summary", "ai.vw_dq_summary", "SELECT * FROM ai.vw_dq_summary ORDER BY run_id DESC, check_name")
         sql = ("SELECT COUNT(*) AS runs, SUM(IIF(status = 'FAILED', 1, 0)) AS failed_runs, "
@@ -181,7 +181,7 @@ def collect() -> Path:
 def latest_facts() -> Path:
     runs = sorted(p for p in REPORTS.glob("2*/facts.json"))
     if not runs:
-        raise SystemExit("facts.json yok: önce `python -m src.reporting collect`.")
+        raise SystemExit("facts.json not found: run `python -m src.reporting collect` first.")
     return runs[-1]
 
 

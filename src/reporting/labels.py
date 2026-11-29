@@ -1,4 +1,4 @@
-"""Sabit başlık/etiketler (EN/TR). Sayı içermez (verify_numbers)."""
+"""Fixed titles/labels (EN/TR). Contain no numbers (verify_numbers)."""
 L = {
     "en": {
         "title": "Credit Risk Review", "subtitle": "Home Credit application portfolio · AI-assisted analysis",

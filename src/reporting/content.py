@@ -1,8 +1,8 @@
-"""pptx ve docx'in ortak içerik seçimi: facts.json tablolarından hangi satır/sütunların gösterileceği.
-Hesap yok: sadece süzme ve sıralama (değerler aynen kalır)."""
+"""Shared content selection for pptx and docx: which rows/columns of the facts.json tables are shown.
+No calculations: only filtering and ordering (values stay unchanged)."""
 from __future__ import annotations
 
-from .fmt import display  # noqa: F401 (build_pptx da kullanır)
+from .fmt import display  # noqa: F401 (also used by build_pptx)
 from .labels import L, METRIC_NAMES
 
 
@@ -17,7 +17,7 @@ def unit_map(data: dict, table: str) -> dict:
 
 
 def grid(data: dict, table: str, rows: list[dict], cols: list[str], lang: str) -> tuple[list[str], list[list[str]]]:
-    """Başlık + biçimlenmiş hücreler."""
+    """Header + formatted cells."""
     units = unit_map(data, table)
     head = [L[lang]["cols"].get(c, c) for c in cols]
     body = [[METRIC_NAMES[lang].get(r[c], r[c]) if c == "metric" else display(r[c], units[c], lang) for c in cols]

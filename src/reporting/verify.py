@@ -1,6 +1,6 @@
-"""verify_numbers (D-014): çıktıdaki HER sayı facts.json'da olmalı; yoksa çıktı reddedilir.
-- Sayısal hücre: facts.json'daki bir değere (olgu veya tablo hücresi) eşit olmalı.
-- Metin: içindeki her sayı belirteci, facts.json'daki bir değerin EN/TR gösteriminden veya yöntem sabitlerinden gelmeli.
+"""verify_numbers (D-014): EVERY number in an output must be in facts.json; otherwise the output is rejected.
+- Numeric cell: must equal a value in facts.json (a fact or a table cell).
+- Text: every number token must come from the EN/TR display of a facts.json value or from the method constants.
 """
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pathlib import Path
 from .fmt import display
 
 TOKEN = re.compile(r"\d[\d.,]*")
-# Yöntem sabitleri (DATA_DICTIONARY.md): veri değil, kural. Metinde geçmeleri serbest.
+# Method constants (DATA_DICTIONARY.md): rules, not data. Allowed in text.
 METHOD_CONSTANTS = {"1.25", "1,25", "1,000", "1.000", "1000", "6", "2", "3", "12", "24", "200", "0", "1", "10",
                     "5", "100", "18", "365243", "365.25", "365,25"}
 
@@ -62,12 +62,12 @@ def verify_xlsx(path: Path, data: dict) -> list[str]:
                 if v is None:
                     continue
                 if isinstance(c.value, str) and c.value.startswith("="):
-                    problems.append(f"{ws.title}!{c.coordinate}: formül var (formülsüz snapshot olmalı)")
+                    problems.append(f"{ws.title}!{c.coordinate}: contains a formula (must be a formula-free snapshot)")
                 elif isinstance(v, bool):
                     continue
                 elif isinstance(v, (int, float)):
                     if not allowed.number_ok(float(v)):
-                        problems.append(f"{ws.title}!{c.coordinate}: {v} facts.json'da yok")
+                        problems.append(f"{ws.title}!{c.coordinate}: {v} not in facts.json")
                 elif isinstance(v, str):
                     for t in allowed.text_bad_tokens(v):
                         problems.append(f"{ws.title}!{c.coordinate}: '{t}' (metin: {v[:60]!r})")
@@ -75,6 +75,6 @@ def verify_xlsx(path: Path, data: dict) -> list[str]:
 
 
 def verify_texts(texts: list[tuple[str, str]], data: dict) -> list[str]:
-    """(konum, metin) listesi için – pptx/docx (6c) aynı kuralı kullanır."""
+    """For a list of (location, text) – pptx/docx use the same rule."""
     allowed = Allowed(data)
     return [f"{loc}: '{t}' (metin: {txt[:60]!r})" for loc, txt in texts for t in allowed.text_bad_tokens(txt)]

@@ -1,4 +1,4 @@
-"""Dosya düzeyi işler: ad kalıbı, dönem, hash, ön kontrol, taşıma. Veritabanı kullanmaz (testi kolay)."""
+"""File-level steps: name pattern, period, hash, pre-check, moving. No database access (easy to test)."""
 from __future__ import annotations
 
 import calendar
@@ -19,7 +19,7 @@ HISTORY_NAME = "applications_history.csv"
 
 
 class FileRejected(Exception):
-    """Dosya yüklenmeden reddedildi (sebep kodu + açıklama)."""
+    """File rejected before loading (reason code + description)."""
     def __init__(self, code: str, detail: str):
         super().__init__(f"{code}: {detail}")
         self.code, self.detail = code, detail
@@ -29,12 +29,12 @@ class FileRejected(Exception):
 class Period:
     start: date
     end: date
-    label: str          # 'YYYY-MM' veya 'history'
+    label: str          # 'YYYY-MM' or 'history'
     is_history: bool
 
 
 def parse_period(name: str) -> Period:
-    """Dosya adından dönem; kalıba uymazsa FileRejected."""
+    """Period from the file name; FileRejected if the pattern does not match."""
     if name == HISTORY_NAME:
         s, e = settings()["pipeline"]["history_period"]
         return Period(date.fromisoformat(s), date.fromisoformat(e), "history", True)
@@ -59,7 +59,7 @@ def expected_columns() -> list[str]:
 
 
 def read_and_check(path: Path, period: Period) -> pd.DataFrame:
-    """Ön kontrol (PLAN 7.3 adım 3). Geçerse metin olarak okunmuş tabloyu döndürür."""
+    """Pre-check (load step 3). If it passes, returns the table read as text."""
     cfg = settings()["pipeline"]
     if path.stat().st_size == 0:
         raise FileRejected("EMPTY_FILE", "File is empty (0 bytes).")
@@ -92,7 +92,7 @@ def read_and_check(path: Path, period: Period) -> pd.DataFrame:
 
 
 def _free_target(folder: Path, name: str) -> Path:
-    """Aynı ad varsa zaman damgası ekler (üzerine yazmaz)."""
+    """Adds a timestamp if the name already exists (never overwrites)."""
     target = folder / name
     if target.exists():
         target = folder / f"{datetime.now():%Y%m%d_%H%M%S}_{name}"

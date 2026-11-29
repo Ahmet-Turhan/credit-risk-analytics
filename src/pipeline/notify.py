@@ -1,5 +1,5 @@
-"""Uyarı bildirimi (Mail B): FAILED / WARNING / karantina → izinli adrese mail.
-Mail hatası yüklemeyi asla durdurmaz (send_safe sadece log'a yazar)."""
+"""Alert notification (Mail B): FAILED / WARNING / quarantine → mail to the allowed address.
+A mail error never stops a load (send_safe only logs)."""
 from __future__ import annotations
 
 from src.common.log import get_logger
@@ -15,7 +15,7 @@ def _body(r) -> str:
              f"run_id:      {r.run_id}",
              f"Rows:        {r.rows_in_file} in file · {r.rows_clean} clean · {r.rows_quarantined} quarantined",
              f"Message:     {r.message or '-'}"]
-    # dq satırı: (check_name, ..., status, ..., ..., message)
+    # dq row: (check_name, ..., status, ..., ..., message)
     if bad := [x for x in r.dq if len(x) > 5 and x[2] != "PASS"]:
         lines += ["", "Data quality checks (non-PASS):"]
         lines += [f"  - [{x[2]}] {x[0]}: {x[5]}" for x in bad]
@@ -30,6 +30,6 @@ def alert(result) -> bool:
         log.warning("UYARI     %s → %s (load_id=%s, karantina=%s) %s",
                     result.file_name, result.status, result.load_id, result.rows_quarantined, result.message)
         return send_safe(f"{result.status}: {result.file_name}", _body(result))
-    except Exception as e:   # bildirim hiçbir zaman yüklemeyi bozmaz
-        log.error("Bildirim hatası: %s", e)
+    except Exception as e:   # a notification never breaks a load
+        log.error("Notification error: %s", e)
         return False

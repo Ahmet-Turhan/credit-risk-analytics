@@ -1,7 +1,7 @@
-"""Bir dosyanın uçtan uca yüklenmesi (PLAN 7.3). İş hesabı SQL yordamlarında; burada sadece akış.
+"""End-to-end load of one file. Business logic lives in SQL procedures; this module only orchestrates.
 
-Transaction kuralı: veri adımları (eski yüklemeyi geri alma, raw, clean, DQ) tek transaction'dadır.
-Hata olursa veri tamamen geri alınır; ops.load_file / ops.etl_run_log kayıtları ayrı bağlantıda kalır.
+Transaction rule: the data steps (rolling back the old load, raw, clean, DQ) run in one transaction.
+On error all data is rolled back; ops.load_file / ops.etl_run_log records are kept on a separate connection.
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from . import files, notify
 log = get_logger()
 
 def run_analytics_steps(cur: pyodbc.Cursor, load_id: int) -> int:
-    """Analitik katman: boyutlar → bantlar (bir kez) → fact → aylık anomali tablosu. Fact satır sayısını döndürür."""
+    """Analytics layer: dimensions → bands (once) → fact → monthly anomaly table. Returns the fact row count."""
     cfg = settings()["pipeline"]
     hs, he = cfg["history_period"]
     cur.execute("EXEC analytics.usp_refresh_dimensions")
@@ -67,7 +67,7 @@ def _finish_run(ops: pyodbc.Cursor, r: Result, step: str | None = None) -> None:
         r.status, step, r.load_id, r.rows_in_file, r.rows_clean, r.rows_quarantined,
         (r.message or None) and r.message[:2000], r.load_id, r.run_id)
     if r.load_id and r.status in ("SUCCESS", "WARNING"):
-        # Özet değerler SQL'de hesaplanır (D-006)
+        # Summary values are computed in SQL (D-006)
         ops.execute("""
             UPDATE l SET default_rate_loaded = s.dr, total_credit_loaded = s.tc
             FROM ops.etl_run_log AS l
@@ -85,7 +85,7 @@ def _insert_raw(cur: pyodbc.Cursor, df, load_id: int) -> None:
     cur.fast_executemany = True
     values = df.to_numpy(dtype=object)
     for start in range(0, len(values), chunk):
-        rows = [[load_id, start + i + 1, *(v if v != "" else None for v in row)]   # boş metin → NULL
+        rows = [[load_id, start + i + 1, *(v if v != "" else None for v in row)]   # empty text → NULL
                 for i, row in enumerate(values[start:start + chunk])]
         cur.executemany(sql, rows)
 
@@ -98,20 +98,20 @@ def _quarantine_summary(cur: pyodbc.Cursor, load_id: int) -> str:
 
 def process_file(path: Path) -> Result:
     cfg = settings()["pipeline"]
-    ops_conn = connect(autocommit=True)      # kayıtlar: her durumda kalır
+    ops_conn = connect(autocommit=True)      # records: kept in every case
     ops = ops_conn.cursor()
     r = Result(file_name=path.name, status="FAILED")
     step = "file_name"
     period = None
     try:
-        # 1) Ad kalıbı
+        # 1) Name pattern
         try:
             period = files.parse_period(path.name)
         except files.FileRejected as e:
             r.run_id = _start_run(ops, path.name, None, None)
             raise LoadFailed(step, str(e))
 
-        # 2) Hash: aynı içerik daha önce başarıyla yüklendiyse atla
+        # 2) Hash: skip if the same content was already loaded successfully
         step = "hash"
         file_hash = files.sha256(path)
         r.run_id = _start_run(ops, path.name, file_hash, period.label)
@@ -123,7 +123,7 @@ def process_file(path: Path) -> Result:
             log.info("ATLANDI   %s – %s", path.name, r.message)
             return r
 
-        # 3) Ön kontrol
+        # 3) Pre-check
         step = "file_check"
         try:
             df = files.read_and_check(path, period)
@@ -131,7 +131,7 @@ def process_file(path: Path) -> Result:
             raise LoadFailed(step, str(e))
         r.rows_in_file = len(df)
 
-        # Aynı ad + farklı içerik → eski yükleme bu transaction içinde geri alınır (D-011)
+        # Same name + different content → the old load is rolled back inside this transaction (D-011)
         replace_id = scalar(ops, "SELECT MAX(load_id) FROM ops.load_file WHERE file_name = ? AND status = 'SUCCESS'",
                             path.name)
 
@@ -141,14 +141,14 @@ def process_file(path: Path) -> Result:
             path.name, period.start, period.end, file_hash, len(df))
         ops.execute("UPDATE ops.etl_run_log SET load_id = ? WHERE run_id = ?", r.load_id, r.run_id)
 
-        # 4–8) Veri adımları: tek transaction
+        # 4–8) Data steps: one transaction
         data_conn = connect(autocommit=False)
         cur = data_conn.cursor()
         try:
             if replace_id:
                 step = "rollback_previous"
                 cur.execute("EXEC ops.usp_rollback_load @load_id = ?", replace_id).fetchall()
-                log.info("DEĞİŞTİR  %s – önceki load_id=%s geri alındı", path.name, replace_id)
+                log.info("REPLACE  %s – previous load_id=%s rolled back", path.name, replace_id)
 
             step = "raw_insert"
             _insert_raw(cur, df, r.load_id)
@@ -184,7 +184,7 @@ def process_file(path: Path) -> Result:
             try:
                 data_conn.rollback()
             except pyodbc.Error:
-                pass   # sunucu transaction'ı zaten geri almış olabilir (XACT_ABORT)
+                pass   # the server may already have rolled back the transaction (XACT_ABORT)
             raise
         finally:
             data_conn.close()

@@ -1,11 +1,11 @@
-"""Komut satırı (PLAN 7.2):
-  python -m src.pipeline release-next   sıradaki dosyayı pending → inbox
-  python -m src.pipeline run            inbox'taki dosyaları işler
-  python -m src.pipeline status         son yüklemeler
-  python -m src.pipeline build-analytics fact'e aktarılmamış yüklemeleri işler
-  python -m src.pipeline latest-load    son başarılı yüklemenin load_id'si (zamanlayıcı için)
-  python -m src.pipeline notify-task <görev> <durum> <log>   zamanlanmış görev sonucu → Mail B
-  python -m src.pipeline notify-test    izinli adrese GERÇEK test maili (Mail B)
+"""Command line:
+  python -m src.pipeline release-next   moves the next file pending → inbox
+  python -m src.pipeline run            processes the files in inbox
+  python -m src.pipeline status         latest loads
+  python -m src.pipeline build-analytics processes loads not yet moved to the fact table
+  python -m src.pipeline latest-load    load_id of the latest successful load (for the scheduler)
+  python -m src.pipeline notify-task <task> <status> <log>   scheduled task result → Mail B
+  python -m src.pipeline notify-test    REAL test mail to the allowed address (Mail B)
 """
 from __future__ import annotations
 
@@ -19,31 +19,31 @@ from . import files
 
 
 def _order(p: Path) -> tuple:
-    # history her zaman önce, sonra aylar sırayla
+    # history always first, then the months in order
     return (0, "") if p.name == files.HISTORY_NAME else (1, p.name)
 
 
 def release_next() -> int:
     pending = sorted(cfg_path("pending").glob("applications_*.csv"), key=_order)
     if not pending:
-        print("pending boş: yayınlanacak dosya yok.")
+        print("pending is empty: no file to release.")
         return 0
     target = cfg_path("inbox") / pending[0].name
     shutil.move(str(pending[0]), target)
-    print(f"Yayınlandı → {target.relative_to(cfg_path('inbox').parents[1])}")
+    print(f"Released → {target.relative_to(cfg_path('inbox').parents[1])}")
     return 0
 
 
 def run() -> int:
     from .load import process_file
-    # .gitkeep gibi gizli dosyalar atlanır
+    # hidden files such as .gitkeep are skipped
     inbox = sorted((p for p in cfg_path("inbox").iterdir() if p.is_file() and not p.name.startswith(".")),
                    key=_order)
     if not inbox:
-        print("inbox boş.")
+        print("inbox is empty.")
         return 0
     results = [process_file(p) for p in inbox]
-    print("\nÖzet:")
+    print("\nSummary:")
     for r in results:
         print(f"  {r.status:<8} {r.file_name:<30} load_id={r.load_id} clean={r.rows_clean} "
               f"karantina={r.rows_quarantined} {r.message[:120]}")
@@ -66,8 +66,8 @@ def status() -> int:
 
 
 def build_analytics() -> int:
-    """Fact'e henüz aktarılmamış başarılı yüklemeleri işler (ör. Faz 4 öncesi yüklenen history).
-    Her yükleme kendi transaction'ında; hata olursa o yükleme için hiçbir şey kalmaz."""
+    """Processes successful loads not yet moved to the fact table (e.g. history loaded before the analytics layer existed).
+    Each load runs in its own transaction; on error nothing is kept for that load."""
     from .load import run_analytics_steps
     with connect() as conn:
         todo = [r[0] for r in conn.cursor().execute("""
@@ -77,14 +77,14 @@ def build_analytics() -> int:
                 > (SELECT COUNT(*) FROM analytics.fact_application f WHERE f.load_id = l.load_id)
             ORDER BY l.load_id""").fetchall()]
     if not todo:
-        print("Fact güncel: işlenecek yükleme yok.")
+        print("Fact is up to date: no loads to process.")
         return 0
     for load_id in todo:
         conn = connect(autocommit=False)
         try:
             n = run_analytics_steps(conn.cursor(), load_id)
             conn.commit()
-            print(f"load_id={load_id}: fact satırı={n}")
+            print(f"load_id={load_id}: fact rows={n}")
         except Exception:
             conn.rollback()
             raise
@@ -109,7 +109,7 @@ def latest_load() -> int:
 
 
 def notify_task() -> int:
-    """Zamanlanmış görev bildirimi: görev adı, durum (OK/FAILED/INFO), log dosyasının son satırları."""
+    """Scheduled task notification: task name, status (OK/FAILED/INFO), last lines of the log file."""
     from src.common.mail import send_safe
     task, state, log_path = sys.argv[2], sys.argv[3], Path(sys.argv[4])
     tail = log_path.read_text(encoding="utf-8", errors="replace").splitlines()[-60:] if log_path.exists() else []

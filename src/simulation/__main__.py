@@ -1,4 +1,4 @@
-"""Komut satırı: python -m src.simulation {profile|build}"""
+"""Command line: python -m src.simulation {profile|build}"""
 import sys
 
 from . import profile
@@ -12,7 +12,7 @@ def main() -> None:
         from . import build_months
         build_months.main()
     else:
-        sys.exit("Kullanım: python -m src.simulation {profile|build}")
+        sys.exit("Usage: python -m src.simulation {profile|build}")
 
 
 if __name__ == "__main__":

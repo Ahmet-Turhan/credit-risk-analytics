@@ -1,5 +1,5 @@
-"""Sunum (10 slayt, PowerPoint'in kendi grafikleri). Sayılar facts.json'dan, metin narrative.json'dan.
-Her slaytın altında kaynak: view · dönem · run_id. Geçici dosya → verify_numbers → son dosya."""
+"""Deck (10 slides, native PowerPoint charts). Numbers from facts.json, text from narrative.json.
+Every slide footer cites the source: view · period · run_id. Temp file → verify_numbers → final file."""
 from __future__ import annotations
 
 import json
@@ -32,7 +32,7 @@ class Deck:
         self.prs.slide_width, self.prs.slide_height = W, H
         self.blank = self.prs.slide_layouts[6]
 
-    # ---------- temel parçalar
+    # ---------- building blocks
     def _text(self, slide, x, y, w, h, text, size=14, bold=False, color=NAVY, font=FONT, align=None):
         tb = slide.shapes.add_textbox(x, y, w, h)
         tf = tb.text_frame
@@ -46,7 +46,7 @@ class Deck:
 
     def slide(self, title: str, sources: str):
         s = self.prs.slides.add_slide(self.blank)
-        bar = s.shapes.add_shape(1, 0, 0, W, Inches(0.12))       # üst amber şerit
+        bar = s.shapes.add_shape(1, 0, 0, W, Inches(0.12))       # amber top strip
         bar.fill.solid(); bar.fill.fore_color.rgb = AMBER; bar.line.fill.background()
         self._text(s, Inches(0.5), Inches(0.3), Inches(12.3), Inches(0.8), title, 26, True, NAVY, FONT_T)
         foot = f"{self.l['source']}: {sources} · {self.l['period']}: {self.d['period']} · {self.l['run']}: {self.d['run_id']}"
@@ -87,14 +87,14 @@ class Deck:
                 c.fill.solid(); c.fill.fore_color.rgb = RGBColor(255, 255, 255) if i % 2 else PAGE
                 para = c.text_frame.paragraphs[0]
                 para.font.size, para.font.color.rgb = Pt(size), NAVY
-                if numeric_cols[j]:                                    # sayı sütunları sağa
+                if numeric_cols[j]:                                    # numeric columns right-aligned
                     para.alignment = PP_ALIGN.RIGHT
         return tbl
 
     def chart(self, s, kind, cats, series: dict, x, y, w, h, fmt="0%", start_zero=True, labels=False,
               label_unit="rate", hide_axis=False):
-        """Değer etiketleri Python'da tablo ile aynı biçimde yazılır (Office, biçim kodundaki ondalık ayırıcıyı
-        Windows ayarına göre değiştirir). Eksen ondalıksız ('0%') ya da gizli (her çubukta etiket varsa)."""
+        """Data labels are written in Python in the same format as the tables (Office swaps the decimal separator
+        in a number format for the Windows setting). Axis without decimals ('0%') or hidden (if every bar is labelled)."""
         cd = CategoryChartData()
         cd.categories = cats
         for name, vals in series.items():
@@ -149,7 +149,7 @@ class Deck:
         self._text(s, Inches(0.8), Inches(6.6), Inches(11), Inches(0.4),
                    f"{l['period']}: {d['period']} · {l['run']}: {d['run_id']}", 11, False, RGBColor(180, 190, 205))
 
-        # 2 Özet
+        # 2 Summary
         s = self.slide(l["summary"], "ai.vw_kpi_overall · ai.vw_anomaly_monthly · ai.usp_whatif_policy")
         self.bullets(s, nar["summary"], Inches(0.6), Inches(1.3), Inches(12), Inches(5.5), 18)
 
@@ -173,7 +173,7 @@ class Deck:
         self.table(s, head, body, Inches(0.5), Inches(4.7), Inches(7.4), size=10)
         self.bullets(s, nar["segments"], Inches(8.2), Inches(1.3), Inches(4.7), Inches(5.5), 13)
 
-        # 5 Eşikler
+        # 5 Thresholds
         s = self.slide(l["thresholds"], "ai.vw_ratio_bands")
         b = C.ctg_bands(d)
         self.chart(s, XL_CHART_TYPE.COLUMN_CLUSTERED, [r["band_label"] for r in b], {l["lift"]: [r["lift"] for r in b]},
@@ -183,7 +183,7 @@ class Deck:
         self.bullets(s, nar["thresholds"], Inches(8.2), Inches(1.3), Inches(4.7), Inches(5.5), 13,
                      hyp=nar["hypotheses"].get("thresholds"))
 
-        # 6 Ürünler
+        # 6 Products
         s = self.slide(l["products"], "ai.vw_product_compare · ai.vw_kpi_monthly")
         head, body = C.grid(d, "product_compare", C.rows_of(d, "product_compare"),
                             ["contract_type", "applications", "share_of_applications", "default_rate", "avg_credit",
@@ -207,7 +207,7 @@ class Deck:
         head, body = C.grid(d, "whatif_ctg125", wr, ["max_credit_to_goods", "approval_rate", "approved_default_rate",
                                                      "share_of_defaults_avoided"], lang)
         self.table(s, head, body, Inches(0.5), Inches(1.3), Inches(7.4), size=12)
-        # Ölçekleri farklı iki oran → iki ayrı grafik (tek eksende gösterilmez)
+        # Two rates on different scales → two separate charts (not on one axis)
         cats = [r["max_credit_to_goods"] for r in wr]
         cats = [C.display(c, "ratio", lang) for c in cats]
         self.chart(s, XL_CHART_TYPE.COLUMN_CLUSTERED, cats, {l["cols"]["approval_rate"]: [r["approval_rate"] for r in wr]},
@@ -217,18 +217,18 @@ class Deck:
                    Inches(4.3), Inches(3.3), Inches(3.6), Inches(3.6), labels=True, hide_axis=True)
         self.bullets(s, nar["whatif"], Inches(8.2), Inches(1.3), Inches(4.7), Inches(5.5), 13)
 
-        # 9 Öneriler
+        # 9 Recommendations
         s = self.slide(l["recommendations"], "facts.json")
         self.bullets(s, nar["recommendations"], Inches(0.6), Inches(1.3), Inches(12), Inches(5.5), 17)
 
-        # 10 Yöntem
+        # 10 Method
         s = self.slide(l["method"], "docs/simulation.md · DATA_DICTIONARY.md")
         self.bullets(s, l["method_lines"], Inches(0.6), Inches(1.3), Inches(12), Inches(5.5), 13)
         return self.prs
 
 
 def extract_pptx(path: Path) -> tuple[list[tuple[str, str]], list[float]]:
-    """verify için: tüm metinler (şekil, tablo, grafik kategorileri) + grafik değerleri."""
+    """For verify: all texts (shapes, tables, chart categories) + chart values."""
     texts, numbers = [], []
     for i, slide in enumerate(Presentation(path).slides, 1):
         for sh in slide.shapes:
@@ -261,10 +261,10 @@ def build(data: dict, nar: dict, lang: str, out_dir: Path) -> Path:
     Deck(data, lang).build(nar).save(tmp)
     texts, numbers = extract_pptx(tmp)
     allowed = Allowed(data)
-    problems = verify_texts(texts, data) + [f"chart value {x} facts.json'da yok" for x in numbers
+    problems = verify_texts(texts, data) + [f"chart value {x} not in facts.json" for x in numbers
                                             if not allowed.number_ok(x)]
     if problems:
         tmp.unlink()
-        raise SystemExit("verify_numbers BAŞARISIZ – pptx üretilmedi:\n  " + "\n  ".join(problems[:30]))
+        raise SystemExit("verify_numbers FAILED – pptx not produced:\n  " + "\n  ".join(problems[:30]))
     tmp.replace(final)
     return final

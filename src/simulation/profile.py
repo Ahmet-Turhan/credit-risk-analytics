@@ -1,6 +1,6 @@
-"""Kaynak veri profili (keşif amaçlı; iş raporu değil).
-Çıktı: reports/_evidence/YYYYMMDD_HHMM_profile/ altında profile.md + columns.csv
-Kullanım: .venv\\Scripts\\python.exe -m src.simulation profile
+"""Source data profile (exploratory; not a business report).
+Output: profile.md + columns.csv under reports/_evidence/YYYYMMDD_HHMM_profile/
+Usage: .venv\\Scripts\\python.exe -m src.simulation profile
 """
 from datetime import datetime
 from pathlib import Path
@@ -9,7 +9,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "data" / "source" / "application_train.csv"
-EMPLOYED_SENTINEL = 365243  # "çalışmıyor/bilinmiyor" anlamına gelen sahte gün değeri
+EMPLOYED_SENTINEL = 365243  # placeholder day value meaning "not employed / unknown"
 
 
 def _pct(x: float) -> str:
@@ -25,13 +25,13 @@ def _md(df: pd.DataFrame) -> str:
 
 
 def run() -> Path:
-    raw = pd.read_csv(SOURCE, dtype=str, keep_default_na=False)   # metin hali (XNA, boş, biçim)
+    raw = pd.read_csv(SOURCE, dtype=str, keep_default_na=False)   # text form (XNA, empty, formatting)
     df = pd.read_csv(SOURCE)                                       # tipli hali
     df.columns = df.columns.str.lower()
     raw.columns = raw.columns.str.lower()
     n = len(df)
 
-    # Sütun bazında boşluk, XNA, benzersiz değer
+    # Per column: empty, XNA, distinct values
     cols = pd.DataFrame({
         "dtype": df.dtypes.astype(str),
         "null_pct": df.isna().mean().round(4),
@@ -68,7 +68,7 @@ def run() -> Path:
 
     md = f"""# Source profile – application_train
 Generated: {datetime.now():%Y-%m-%d %H:%M} · Source: data/source/application_train.csv (read-only)
-Not: Keşif amaçlı Python hesabı; rapor sayıları SQL'den gelir (D-006).
+Note: exploratory Python calculation; report numbers come from SQL (D-006).
 
 ## Overview
 | Metric | Value |

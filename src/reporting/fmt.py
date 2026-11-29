@@ -1,10 +1,10 @@
-"""Sayı biçimleme (EN/TR). Hesap yapmaz; sadece facts.json değerlerini metne çevirir.
-Aynı fonksiyon hem üretimde hem doğrulamada kullanılır → biçim farkı yüzünden yanlış alarm olmaz."""
+"""Number formatting (EN/TR). No calculations; only turns facts.json values into text.
+The same function is used for output and for verification → no false alarms from format differences."""
 from __future__ import annotations
 
 from decimal import Decimal
 
-UNITS = ("count", "rate", "pp", "ratio", "amount", "z", "text")   # pp = yüzde puan (oran farkı)
+UNITS = ("count", "rate", "pp", "ratio", "amount", "z", "text")   # pp = percentage points (difference of rates)
 
 
 def _num(x) -> float:

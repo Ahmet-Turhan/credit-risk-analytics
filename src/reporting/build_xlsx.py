@@ -1,5 +1,5 @@
-"""Excel özeti (PLAN Bölüm 9): sadece facts.json → formülsüz snapshot, Excel Tablosu, tema renkleri.
-Önce geçici dosyaya yazılır; verify_numbers geçmezse son dosya oluşmaz."""
+"""Excel summary: facts.json only → formula-free snapshot, Excel Tables, theme colours.
+Written to a temp file first; if verify_numbers fails, no final file is created."""
 from __future__ import annotations
 
 import json
@@ -17,7 +17,7 @@ THEME = json.loads((ROOT / "templates" / "theme.json").read_text(encoding="utf-8
 NAVY, INK2 = THEME["ink"]["primary"].lstrip("#"), THEME["ink"]["secondary"].lstrip("#")
 NUMFMT = {"count": "#,##0", "rate": "0.00%", "pp": "0.00%", "ratio": "0.00", "z": "0.0", "amount": "#,##0", "text": "@"}
 
-SHEETS = [  # (sayfa, tablo, başlık)
+SHEETS = [  # (sheet, table, title)
     ("Monthly Trend", "kpi_monthly", "Monthly KPIs"),
     ("Anomalies", "anomaly_monthly", "Monthly anomaly checks (binomial z vs previous 6 unflagged months; flag |z| > 3)"),
     ("Segment Risk", "segment_risk", "Default rate and lift by segment (gender/family status excluded)"),
@@ -80,15 +80,15 @@ def build(data: dict, out_dir: Path | None = None) -> Path:
         ws.cell(row=i, column=1, value=line).alignment = Alignment(wrap_text=True, vertical="top")
     ws.column_dimensions["A"].width = 120
 
-    # KPI Overview: genel KPI olguları
+    # KPI Overview: portfolio-level KPI facts
     ws = wb.create_sheet("KPI Overview")
     _title(ws, "KPI Overview", "Overall portfolio, all loaded months")
     kpi = [f for f in data["facts"].values() if f["id"].startswith("kpi.")]
     _table(ws, "KPI", {"columns": ["metric", "value", "display", "source_view"],
-                       "units": ["text", "text", "text", "text"],   # değer biçimi aşağıda olgu birimine göre
+                       "units": ["text", "text", "text", "text"],   # value format set below from each fact's unit
                        "rows": [[f["id"][4:], f["value"], f["display_en"], f["source_view"]] for f in kpi],
                        "source_view": "ai.vw_kpi_overall", "query": kpi[0]["query"]})
-    for i, f in enumerate(kpi, 5):   # değer sütununa olgunun kendi birimi
+    for i, f in enumerate(kpi, 5):   # value column uses the fact's own unit
         if isinstance(f["value"], (int, float)):
             ws.cell(row=i, column=2).number_format = NUMFMT[f["unit"]]
 
@@ -101,6 +101,6 @@ def build(data: dict, out_dir: Path | None = None) -> Path:
     problems = verify_xlsx(tmp, data)
     if problems:
         tmp.unlink()
-        raise SystemExit("verify_numbers BAŞARISIZ – Excel üretilmedi:\n  " + "\n  ".join(problems[:30]))
+        raise SystemExit("verify_numbers FAILED – Excel not produced:\n  " + "\n  ".join(problems[:30]))
     tmp.replace(final)
     return final
