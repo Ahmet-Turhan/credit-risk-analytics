@@ -1,54 +1,54 @@
-# Credit Risk Analytics – Proje Kuralları
-Genel kurallar: ../CLAUDE.md (tekrar edilmez). Tam plan: docs/PLAN.md · Durum: PROGRESS.md
+# Credit Risk Analytics – Instructions for Claude Code
 
-## Amaç
-Home Credit verisiyle AI destekli kredi riski analizi: Python → SQL Server (raw → clean → analytics/ai) → Power BI + Excel → Claude (yorum, anomali, what-if → pptx/docx/xlsx → Gmail taslağı). Portföy projesi; Ahmet her adımı anlayabilmeli.
+AI-assisted credit risk analysis on the Home Credit dataset: Python → SQL Server (raw → clean → analytics / ai) → Power BI + Excel → Claude (commentary, anomalies, what-if → pptx / docx / xlsx → Gmail draft).
+Design decisions: [docs/DECISIONS.md](docs/DECISIONS.md) · architecture: [docs/architecture.md](docs/architecture.md) · metrics: [DATA_DICTIONARY.md](DATA_DICTIONARY.md).
 
-## Çalışma şekli
-- Ben hazırlarım, Ahmet onaylar. Her kodu açıklama; sadece karar/seçenek, Ahmet'in yapacağı iş (numaralı adımlar), hata/risk ve mülakat kavramlarında (tek cümle) kısa açıkla.
-- Kurulum, silme, çok dosya değişikliği ve gerçek mail gönderimi öncesi onay al (önceden toplu onay verilmediyse).
+## Actions that require explicit approval
+- Installing packages (any new package is also pinned in `requirements.txt`).
+- Deleting files or data, changing many files at once, or changing the database schema or data.
+- Sending real e-mail, publishing anything (pushing, making the repository public), or any change to security settings.
+- A request that would break the rules below is flagged and confirmed before it is carried out.
 
-## Ortam
-- SQL Server: `localhost` (MSSQLSERVER, 2025 Enterprise Developer). `MSSQLSERVER01` ve `SQLEXPRESS` KULLANILMAZ.
-- DB: `CreditRiskDW` (Latin1_General_100_CI_AS_SC_UTF8, SIMPLE). Sunucu collation'ı Turkish_CI_AS → geçici tablolarda `COLLATE DATABASE_DEFAULT`.
-- Python: sadece `.venv\Scripts\python.exe` (Windows'un `python` kısayolu sahte). Paket eklemek = onay + requirements.txt.
+## Environment
+- SQL Server: default instance on `localhost` (SQL Server 2025 Developer). Other local instances are not used.
+- Database `CreditRiskDW` (`Latin1_General_100_CI_AS_SC_UTF8`, SIMPLE recovery). The server collation differs, so temporary tables use `COLLATE DATABASE_DEFAULT`.
+- Python: only `.venv\Scripts\python.exe`.
+- Tests run against `CreditRiskDW_test` (forced in `tests/conftest.py`).
 
-## Katmanlar ve tek doğruluk kaynağı
-- raw (birebir kopya, sadece INSERT) → clean (tipli) → analytics (fact/dim) → ai (Claude/Excel view'ları) · ops (izleme).
-- Hesaplar SQL'de. Power BI: oranlar `DIVIDE(SUM, SUM)`, oran ortalaması YASAK. Excel: formülsüz snapshot. Python: iş hesabı yapmaz.
-- Oran bantları `analytics.ref_ratio_band`'da sabit (ilk 12 ay); yeniden hesaplama yok.
-- Yan tablolar ana tabloya önce `GROUP BY sk_id_curr` ile özetlenip bağlanır; her JOIN'den sonra satır sayısı kontrol edilir.
+## Layers and single source of truth
+- `raw` (exact copy, INSERT only) → `clean` (typed) → `analytics` (fact / dimensions) → `ai` (views for Claude and Excel) · `ops` (monitoring).
+- Calculations live in SQL. Power BI computes rates as `DIVIDE(SUM, SUM)`, never as an average of rates. Excel is a formula-free snapshot. Python does not compute business metrics.
+- Ratio bands are fixed in `analytics.ref_ratio_band` (first 12 months) and are not recomputed.
+- Secondary tables are first aggregated with `GROUP BY sk_id_curr` before joining; row counts are checked after every join.
 
-## SQL güvenliği
-- Analiz/sorgu: SADECE `tools/query.ps1` (claude_reader, yalnız `ai` şeması). Ham/clean tabloyu bağlama çekme.
-- Değişiklik: SADECE `sql/NNN_*.sql` + `tools/run_sql.ps1`, onaylı. Silme/değişiklik içeren scriptten önce `tools/backup_db.ps1`.
-- Scriptler tekrar çalıştırılabilir (`IF NOT EXISTS`, `CREATE OR ALTER`).
+## Least privilege for SQL
+- Analysis queries: only `tools/query.ps1` (login `claude_reader`, schema `ai` only, max 200 rows). Raw and clean tables are never pulled into the conversation.
+- Changes: only numbered scripts `sql/NNN_*.sql` run by `tools/run_sql.ps1`, after approval. The runner backs up the database before scripts that delete or alter data.
+- Scripts are re-runnable (`IF NOT EXISTS`, `CREATE OR ALTER`).
 
-## İsimlendirme
-- snake_case, küçük harf, İngilizce. Ön ekler: `fact_`, `dim_`, `ref_`, `vw_`, `usp_`. Scriptler `NNN_aciklama.sql`.
-- Kod yorumları Türkçe.
+## Naming
+- snake_case, lower case, English. Prefixes: `fact_`, `dim_`, `ref_`, `vw_`, `usp_`. Scripts: `NNN_description.sql`.
+- Code comments and documentation are in English.
 
-## Sıfır halüsinasyon
-- Rapor/sunumdaki her sayı `facts.json`'dan gelir; metinde `{fact_id}` yer tutucusu kullan, sayı yazma.
-- Çıktıdan önce `verify_numbers` geçmeli. Her slayt/sayfada kaynak: view · dönem · run_id.
-- Ad-hoc analiz sorguları `reports/_evidence/` altına kaydedilir. Emin olunmayan yorum "hypothesis" olarak işaretlenir.
+## Zero hallucination
+- Every number in a report or presentation comes from `facts.json`; the narrative uses `{fact_id}` placeholders and contains no typed numbers.
+- `lint` and `verify_numbers` must pass before any output is produced. Every slide and page cites source view · period · run_id.
+- Ad-hoc analysis queries are saved under `reports/_evidence/`. Interpretations that are not proven are labelled as hypotheses.
 
-## Analiz kuralları
-- Metrik tanımları: DATA_DICTIONARY.md (ve docs/PLAN.md Bölüm 5). Min. grup 1.000 başvuru.
-- Cinsiyet/aile durumu sadece tanımlayıcı; öneride KULLANILMAZ.
-- Simüle edilmiş tarihler ve yerleştirilmiş anomaliler (docs/simulation.md) raporda belirtilir.
+## Analysis rules
+- Metric definitions: `DATA_DICTIONARY.md`. Minimum group size 1,000 applications.
+- Gender and family status are descriptive only and never used in recommendations.
+- Reports state that application dates are simulated and that anomalies were planted (`docs/simulation.md`).
 
 ## Mail
-- Alıcılar SADECE `config/mail_allowlist.local.txt` içindeki adresler. Liste dışına gönderim yok.
-- Gmail bağlantısı: taslak serbest, gönderme her seferinde onay. Python mail: sadece uyarı + sabit şablonlu raporlar.
+- Recipients only from `config/mail_allowlist.local.txt` (git-ignored); the code rejects any other address.
+- Gmail connector: drafts are allowed; every send needs explicit approval. Python mail (Mail B): alerts and fixed-template reports only.
 
-## Gizli bilgi ve lisans
-- Şifreler sadece Windows Credential Manager'da. Koda, .env'e, config'e, sohbete yazılmaz.
-- data/, reports/, logs/, backups/, *.pbix, PBIP veri önbelleği GitHub'a gitmez. Commit öncesi check_secrets çalışır.
-- Kaggle verisi yeniden paylaşılamaz; README'de indirme linki verilir.
+## Secrets and licensing
+- Secrets live only in Windows Credential Manager (`tools/set_secret.ps1`); never in code, `.env`, config files, logs or the conversation.
+- `data/`, `reports/`, `logs/`, `backups/`, `*.pbix` and the Power BI data cache are never committed. `tools/check_secrets.py` runs as a pre-commit and pre-push hook.
+- The Kaggle data may not be redistributed; the README links to the download page.
 
-## Çıktılar
-- Raporlar İngilizce (`--lang tr` ile Türkçe), tema `templates/theme.json` (Navy & Amber).
-
-## İlerleme
-- Her oturum sonunda PROGRESS.md güncellenir (durum, karar, sıradaki adım).
+## Outputs
+- Reports in English (`--lang tr` for Turkish), theme `templates/theme.json` (Navy & Amber).
+- Commit messages in English.

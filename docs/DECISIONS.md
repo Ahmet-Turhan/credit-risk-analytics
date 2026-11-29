@@ -1,0 +1,144 @@
+# Decision log
+
+Design decisions referenced in code and documentation as `D-xxx`. Each entry gives the decision and why it was made.
+Metric definitions live in [DATA_DICTIONARY.md](../DATA_DICTIONARY.md); the overall design is in [architecture.md](architecture.md).
+
+## Data and scope
+
+**D-001 · Dataset and scope**
+Use the Kaggle *Home Credit Default Risk* dataset. Phase one uses only `application_train` (~307k rows, 122 columns); the other six tables are a planned extension. `application_test` is not used because it has no target.
+*Why:* one well-understood table is enough to build and validate the full pipeline before adding joins.
+
+**D-002 · Project location**
+The project lives in a single local working folder that also holds shared, user-level Claude Code instructions.
+*Why:* shared conventions are loaded automatically for every project in that folder.
+
+**D-008 · Simulated monthly arrivals**
+The source has no application dates, so each application is assigned a date in 24 months (2024-12 to 2026-11, seed 42). The first 12 months form `applications_history.csv`; the remaining 12 arrive as monthly files. Two anomalies are planted (2026-03 revolving share, 2026-08 credit-to-goods concentration, see D-024). No rows are invented; only the month assignment is steered.
+*Why:* a monthly load pipeline and anomaly detection need a time dimension; planting known anomalies makes detection testable.
+
+**D-009 · Target known at load time**
+Monthly files include `TARGET`, although in reality the outcome is known months later.
+*Why:* keeps the portfolio demo self-contained; documented as a simplification in the README.
+
+## Database
+
+**D-003 · SQL Server instance**
+Use the default local instance (SQL Server 2025 Developer). Other local instances are not used.
+*Why:* one explicit target avoids accidental writes to the wrong server.
+
+**D-004 · Database settings**
+Database `CreditRiskDW`, collation `Latin1_General_100_CI_AS_SC_UTF8`, recovery model `SIMPLE`.
+*Why:* UTF-8 collation stores any text safely; `SIMPLE` recovery suits a rebuildable analytics database.
+
+**D-005 · Layers**
+`raw` → `clean` → `analytics`, plus `ops` (monitoring) and `ai` (views read by Claude and Excel).
+*Why:* each layer has one job: exact copy, typed and validated data, business model, audit trail, controlled AI access.
+
+**D-006 · Single source of truth**
+All business calculations happen in SQL. Power BI computes rates only as `DIVIDE(SUM, SUM)`; Excel is a formula-free snapshot; Python only reads and formats; Claude never produces numbers.
+*Why:* every consumer shows the same number for the same question.
+
+**D-007 · Metric conventions**
+Minimum group size 1,000 applications; NULL / `XNA` → `Unknown`; a ratio's risk threshold is the first band where lift ≥ 1.25.
+*Why:* small groups produce noisy rates; one explicit threshold rule keeps findings comparable.
+
+**D-020 · Fixed ratio bands**
+Decile boundaries are computed once from the 12-month history and frozen in `analytics.ref_ratio_band`.
+*Why:* recomputing bands every month would shift the boundaries and make months incomparable.
+
+**D-023 · Third ratio: credit-to-goods**
+Add `credit_to_goods = amt_credit / amt_goods_price` to the fact table and bands (script 016).
+*Why:* credit-to-income and annuity-to-income never reach lift 1.25 (max ~1.14 / ~1.10); credit-to-goods reaches ~1.5 in its top band. The weak separators are kept and reported as a finding.
+
+**D-025 · Business bands for credit-to-goods**
+Fixed bands ≤1.00 · 1.00–1.10 · 1.10–1.20 · 1.20–1.25 · >1.25 (right-closed) instead of deciles.
+*Why:* about 35% of applications have a ratio of exactly 1.00, so decile boundaries collapse.
+
+## Load pipeline and data quality
+
+**D-010 · Data-quality rules**
+Rows are rejected only for critical problems: missing or duplicate ID, invalid target, date outside the file period, zero/negative income or credit, age outside 18–100, or a non-empty value that cannot be converted to its type. Files must contain 5,000–25,000 rows; more than 5% quarantined rows fails the whole file.
+*Why:* strict on what would corrupt results, tolerant of normal missing values.
+
+**D-011 · Idempotent, reversible loads**
+A file whose SHA-256 was already loaded is skipped. A file with the same name but different content first rolls back the previous load (inside the same transaction) and then reloads.
+*Why:* re-running the pipeline is always safe, and a corrected file replaces the wrong one cleanly.
+
+**D-026 · Binomial z-score**
+Anomaly and data-quality z-scores use the binomial standard error: `z = (p − p_ref) / sqrt(p_ref(1 − p_ref) / n)`, with a pooled reference.
+*Why:* using the standard deviation of six monthly rates produced false alarms around |z| ≈ 3 from noise alone.
+
+**D-028 · Anomaly flag threshold**
+Display flag at |z| > 3; the data-quality warning stays at |z| > 2.
+*Why:* with three metrics over many months, |z| > 2 produces two to three false flags by chance.
+
+**D-029 · Reference excludes flagged months**
+The reference for each metric is the previous six months that were **not** flagged for that metric. Computed month by month into `analytics.anomaly_monthly` by `usp_build_anomaly_monthly`; the DQ check reads its z-score from there.
+*Why:* when an anomalous month entered later references, 8 of 13 flags were "echo" alarms.
+
+**D-024 · Planted 2026-08 anomaly**
+The 2026-08 scenario triples the weight of credit-to-goods > 1.25 applications (2026-03 doubles revolving loans).
+*Why:* the original idea (high credit-to-income) would not raise risk, because the top credit-to-income band defaults *less* than average. Details: [simulation.md](simulation.md).
+
+## Reporting and AI
+
+**D-012 · Power BI**
+Power BI Desktop, Import mode, PBIP format, five analysis pages plus a What-If page, "Navy & Amber" theme.
+*Why:* PBIP is text-based, so the model and report can be versioned and reviewed in Git.
+
+**D-027 · Report generated from code**
+`tools/build_pbip.py` generates the semantic model (TMDL) and report pages (PBIR); a Desktop-created skeleton supplies schema versions. KPI cards use `FORMAT(..., "en-US")` text measures.
+*Why:* reproducible layout and formatting; cards do not depend on the viewer's regional settings.
+
+**D-013 · Read-only AI access to SQL**
+Claude queries SQL Server only through the `claude_reader` login. Schema or data changes happen only through numbered, reviewed scripts.
+*Why:* least privilege; an AI assistant cannot modify data by accident.
+
+**D-021 · Separate `ai` schema**
+Views for Claude and Excel live in their own `ai` schema.
+*Why:* access can be granted with a single "read schema `ai`" permission; raw, clean and fact tables stay technically unreachable.
+
+**D-030 · Generated reader password**
+The `claude_reader` password is generated randomly and stored only in Windows Credential Manager; it is passed to SQL as a parameter. The what-if procedure accepts a `@max_credit_to_goods` limit.
+*Why:* nobody needs to know the password, and it never appears in files or logs.
+
+**D-014 · Zero-hallucination reporting**
+Numbers in reports come from `facts.json` (each fact records its source view, query and run ID). The narrative uses `{fact_id}` placeholders; a linter rejects typed numbers, and `verify_numbers` checks every number in the finished pptx/docx/xlsx. Every slide and page cites its source.
+*Why:* an LLM can write the story, but it cannot change or invent a figure.
+
+**D-019 · Protected attributes**
+Gender and family status are reported descriptively but never used in recommendations.
+*Why:* fair-lending practice; rules based on protected attributes are not acceptable.
+
+## Mail and automation
+
+**D-015 · Two mail channels**
+*Mail A*: Claude with the Gmail connector creates **drafts** only; sending always needs explicit approval. *Mail B*: Python with a Gmail app password (Credential Manager) sends alerts and fixed-template reports. Recipients come only from a local allowlist, enforced in code.
+*Why:* AI-written content is reviewed by a human before it leaves; automated mail is limited to predictable content.
+
+**D-031 · Attachments via Mail B**
+The Gmail connector silently drops file attachments, so Mail A drafts contain text and file paths only; reports with attachments go through Mail B. The what-if logic exists once, in `ai.fn_whatif_policy`, used by both the procedure and the Power BI scenario table.
+*Why:* verified behaviour of the connector; one implementation of the policy calculation.
+
+**D-016 · Scheduling**
+Windows Task Scheduler runs the recurring jobs; AI-written reports run through `claude -p` and only create drafts.
+*Why:* built into Windows, no extra services.
+
+**D-032 · Automation design**
+Tasks run while the user is logged in (no stored password). The weekly summary is fixed-template (no LLM, no token cost). The monthly AI review runs only when there is a new load, with a narrow tool allowlist, and only creates a Gmail draft. Every task writes a log; failures and AI-review completion are reported via Mail B.
+*Why:* predictable cost and behaviour for unattended runs.
+
+## Repository
+
+**D-017 · Language**
+Identifiers, code comments, documentation and reports are in English; reports can also be generated in Turkish (`--lang tr`).
+*Why:* the repository is public. (Originally code comments were Turkish; translated before publication.)
+
+**D-018 · Publishing**
+The repository started private and is made public only after review. Raw data, `.pbix` files, Power BI data cache and secrets are never committed; a secret scan runs before every commit and push (`tools/check_secrets.py`).
+*Why:* the Kaggle data may not be redistributed, and credentials must never reach Git.
+
+**D-022 · Commit identity**
+Commits use GitHub's private "noreply" e-mail address. The repository was created on the GitHub website (no GitHub CLI).
+*Why:* the author's personal e-mail is not exposed in public history.

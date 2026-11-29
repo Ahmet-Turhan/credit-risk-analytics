@@ -60,7 +60,7 @@ flowchart LR
     CL --> M[Mail / Gmail draft]
 ```
 
-Details: [docs/architecture.md](docs/architecture.md) · metric definitions: [DATA_DICTIONARY.md](DATA_DICTIONARY.md)
+Details: [docs/architecture.md](docs/architecture.md) · metric definitions: [DATA_DICTIONARY.md](DATA_DICTIONARY.md) · decisions: [docs/DECISIONS.md](docs/DECISIONS.md)
 
 ## Design decisions
 
@@ -117,6 +117,24 @@ Secrets (the read-only SQL login, the Gmail app password) are stored only in Win
 - Application dates are simulated; the outcome (`TARGET`) is known at load time, whereas in reality it is known months later.
 - Only the main application table is used so far; bureau and previous-application tables are a planned extension.
 
+## Status & roadmap
+
+**Done**
+- SQL Server foundation: layered schema, numbered re-runnable scripts with checksum tracking and automatic backups.
+- 24-month simulation and an idempotent, reversible monthly load pipeline with quarantine and data-quality checks.
+- Analytics layer: star schema, fixed ratio bands, monthly anomaly detection.
+- Power BI report (6 pages, generated from code as PBIP).
+- AI layer: read-only `ai` schema, what-if procedure, `facts.json` + verified pptx / docx / xlsx reports, Claude Code skills.
+- Automation: alert mails, weekly fixed-template summary, scheduled monthly AI review (Gmail draft only).
+- Repository hygiene: secret scan hooks, decision log, tests (pytest, separate test database).
+
+**Planned**
+- Add the remaining Home Credit tables (bureau, previous applications, installments) aggregated per applicant.
+- Extend segment and threshold analysis with the new behavioural features.
+
+Design decisions are recorded in [docs/DECISIONS.md](docs/DECISIONS.md).
+
 ## Data and license
 
-Data: [Home Credit Default Risk](https://www.kaggle.com/c/home-credit-default-risk) (Kaggle). It is subject to the competition rules and is not included here.
+- **Code:** MIT License, see [LICENSE](LICENSE).
+- **Data:** [Home Credit Default Risk](https://www.kaggle.com/c/home-credit-default-risk) (Kaggle). It is subject to the competition rules and is **not** included in this repository; download it yourself from Kaggle.
