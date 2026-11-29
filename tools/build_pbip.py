@@ -198,7 +198,7 @@ def write_model(cols: dict) -> None:
                 L.append(f"\t\tformatString: {FMT_PCT}")
             elif typ == "double" and "lift" in c:
                 L.append(f"\t\tformatString: {FMT_DEC}")
-            elif typ == "double" and c == "z_score":
+            elif c == "z_score":   # decimal ya da double olabilir; tam sayıya yuvarlanmasın
                 L.append("\t\tformatString: 0.0")
             elif typ == "double":
                 L.append("\t\tformatString: 0.0000")

@@ -59,6 +59,14 @@ un_sql.ps1`
 - pytest 26/26. History yüklendi: load_id=1, 151.442 satır, karantina 0, DQ PASS; sayılar kaynak dosyayla birebir.
 - Not: ilk çalıştırmada inbox/.gitkeep işlendi (run_id=2). Kod düzeltildi; kayıt Ahmet onayıyla sql/017 ile silindi (öncesinde yedek).
 
+## Faz 8 notları
+- check_secrets: `tools/check_secrets.py` (--staged / --all / --history) + `.githooks` (pre-commit: staged, pre-push: tüm geçmiş). Kurulum: `git config core.hooksPath .githooks`. Testli; e-postalı test commit'i durduruldu.
+- README (İngilizce) + docs/architecture.md (Mermaid). GitHub: Ahmet-Turhan/credit-risk-analytics (private), ilk push 2026-11-29.
+- 022: vw_pbi_etl_run_log + ai.vw_etl_status'a load_status/is_current; Rows Loaded sadece geçerli yüklemeler (gösterimdeki geri almalar 332.687 gösteriyordu → 307.511). facts: pipeline.rolled_back_runs, pipeline.rows_loaded.
+- Power BI: lift 0.00, z 0.0, share %; Overview/Cash vs Revolving yerleşimi. Ekran görüntüleri: docs/images (6 Power BI sayfası pymupdf ile PDF→PNG, 4 slayt PowerPoint COM). PDF bölge ayarı en-US iken alındı (Set-Culture, sonra tr-TR'ye dönüldü; yedek backups/international_backup_20261129.reg).
+- pymupdf 1.x (2.x onnxruntime vb. 9 ek paket getiriyordu).
+- Bilinen: PNG'lerdeki Z Score tam sayı (biçim düzeltmesi PNG'den sonra yapıldı; sonraki dışa aktarmada 0.0).
+
 ## Faz 7 notları
 - Mail B: src/common/mail.py – smtp.gmail.com:587 STARTTLS, şifre Credential Manager ("gmail"), gönderen config/mail.local.toml (gitignore). Alıcı SADECE allowlist; liste dışı tek adres → MailRejected, hiç gönderilmez. Ek sınırı 20 MB. send_safe: hata sadece log. Testlerde CRA_MAIL_DISABLED=1 + sahte SMTP (tests/test_mail.py).
 - Uyarı maili: FAILED/WARNING/karantina → notify.alert (DQ non-PASS satırlarıyla).

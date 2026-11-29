@@ -65,7 +65,7 @@ table 'Anomaly Monthly'
 
 	column 'Z Score'
 		dataType: decimal
-		formatString: #,0
+		formatString: 0.0
 		lineageTag: ab9aa967-e732-59d6-b788-45ebdcd69562
 		summarizeBy: none
 		sourceColumn: z_score

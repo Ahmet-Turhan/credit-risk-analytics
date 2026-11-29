@@ -37,7 +37,7 @@ table 'Anomaly Flags'
 
 	column 'Z Score'
 		dataType: decimal
-		formatString: #,0
+		formatString: 0.0
 		lineageTag: e88c44b1-7abe-558b-9f3a-daf0a3066c35
 		summarizeBy: none
 		sourceColumn: z_score
