@@ -117,6 +117,26 @@ Secrets (the read-only SQL login, the Gmail app password) are stored only in Win
 - Application dates are simulated; the outcome (`TARGET`) is known at load time, whereas in reality it is known months later.
 - Only the main application table is used so far; bureau and previous-application tables are a planned extension.
 
+## How I built it
+
+I built this project with **Claude Code** as a pair programmer. The split of work was deliberate:
+
+- **I owned the decisions.** Before any code, I went through an eight-stage planning round: scope, database layers, simulation, load rules, metrics, reporting, automation and publishing. Every decision is logged with its reason in [docs/DECISIONS.md](docs/DECISIONS.md).
+- **Claude drafted, I reviewed.** Claude wrote most of the code and SQL. Each step was explained, reviewed and approved by me before it ran. Schema changes, data fixes, package installs and anything sent outside the machine needed my explicit approval.
+- **Rules instead of trust.** The working rules live in [CLAUDE.md](CLAUDE.md): calculations only in SQL, numbered re-runnable scripts, a backup before destructive changes, secrets only in Windows Credential Manager. The same applies to the AI at runtime: a read-only `claude_reader` login, `{fact_id}` placeholders instead of typed numbers, and Gmail drafts instead of sent mail.
+- **Verified, not assumed.** Every phase ended with checks: pytest against a separate test database, row-count reconciliation after each layer, `verify_numbers` on every report, and a visual review of the slides and Power BI pages.
+
+Review and testing caught real problems, and fixing them shaped the design:
+
+- A 6-month standard deviation made normal months look anomalous. The fix was a binomial z-score, and later a reference that leaves out flagged months, so an anomaly cannot contaminate its own baseline (D-026, D-029).
+- A stored default rate was truncated instead of rounded. It was fixed in code and corrected in the data with a one-off script (`sql/018`).
+- Rolled-back demo loads were still counted in "Rows Loaded". The run views now show each load's current status (`sql/022`).
+- The Gmail connector silently dropped attachments. Reports with attachments moved to the Python mail channel (D-031).
+
+What I take away: an AI assistant makes a project like this much faster to build. It does not replace knowing what the numbers mean, setting the rules, and checking the output.
+
+Note: the earliest commit messages are in Turkish; the repository switched to English for code, docs and commits before publishing (D-017).
+
 ## Status & roadmap
 
 **Done**
