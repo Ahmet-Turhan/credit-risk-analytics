@@ -26,7 +26,7 @@ def _md(df: pd.DataFrame) -> str:
 
 def run() -> Path:
     raw = pd.read_csv(SOURCE, dtype=str, keep_default_na=False)   # text form (XNA, empty, formatting)
-    df = pd.read_csv(SOURCE)                                       # tipli hali
+    df = pd.read_csv(SOURCE)                                       # typed form
     df.columns = df.columns.str.lower()
     raw.columns = raw.columns.str.lower()
     n = len(df)

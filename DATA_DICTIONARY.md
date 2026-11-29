@@ -294,3 +294,36 @@ What-If page: one row per credit-to-goods limit (1.00 … 1.50, step 0.05), all 
 | `share_of_defaults_avoided` | `defaults_avoided / defaults` |
 | `default_rate_improvement` | `baseline_default_rate − approved_default_rate` (percentage points) |
 | `rule_not_applicable` | Applications without goods price (revolving) – never rejected by this rule |
+
+## 5. Credit-history sources (v2 – draft)
+
+Status: draft from the source profile of 2026-11-29 (exploratory, `python -m src.history profile`). Loaded once as a snapshot (D-034); only information dated on or before the application is used (D-035). Feature names and definitions are proposals and are finalised in the sub-phase that builds them.
+
+### Sources
+
+| Table | Grain | Keys | Rows | Train customers with records | Parent-key match | Notes |
+|---|---|---|---|---|---|---|
+| bureau | credit reported by other institutions | `sk_id_bureau` (unique), `sk_id_curr` | 1,716,428 | 85.7% | – | `days_credit_enddate` > 0 for 602,603 rows (planned end); `days_credit_update` > 0 for 17 rows (excluded, D-035); negative `amt_credit_sum_debt` occurs |
+| bureau_balance | month × bureau credit | `sk_id_bureau`, `months_balance` (−96…0) | 27,299,925 | via bureau | 88.6% of rows | `status` 0–5 = DPD bucket, C = closed, X = unknown; rows without a bureau parent cannot reach a customer |
+| previous_application | earlier Home Credit application | `sk_id_prev` (unique), `sk_id_curr` | 1,670,214 | 94.6% | – | 365243 placeholder in five `days_*` columns; many XNA/XAP; `rate_down_payment` uses scientific notation (9,403 rows) |
+| POS_CASH_balance | month × previous POS/cash loan | `sk_id_prev`, `sk_id_curr`, `months_balance` (−96…−1) | 10,001,358 | 94.1% | 96.6% of rows | `sk_dpd`, `sk_dpd_def` days past due |
+| installments_payments | instalment payment | `sk_id_prev`, `sk_id_curr` | 13,605,401 | 94.8% | 90.8% of rows | `days_entry_payment` / `amt_payment` empty for 0.02% of rows |
+| credit_card_balance | month × previous credit card | `sk_id_prev`, `sk_id_curr`, `months_balance` (−96…−1) | 3,840,312 | 28.3% | 71.8% of rows | negative balances occur; credit limit can be 0 |
+
+Rows of `application_test` customers (~15% of each table) are loaded but get no features (D-033). Child tables that carry `sk_id_curr` are aggregated by it directly, so rows without a matching `sk_id_prev` still count; bureau_balance has no `sk_id_curr` and depends on its bureau parent (D-037).
+
+### Planned customer features (one row per `sk_id_curr`, D-037)
+
+| Area | Feature (proposal) | Definition |
+|---|---|---|
+| History flags | `has_bureau`, `has_prev_application`, ... | Customer has at least one record; otherwise the "No history" category |
+| Bureau | `bureau_credit_count`, `bureau_active_count` | Credits by `credit_active` |
+| Bureau | `bureau_active_debt` | SUM of `amt_credit_sum_debt` over active credits |
+| Bureau | `bureau_overdue_now_count`, `bureau_max_overdue_amt` | `credit_day_overdue` > 0; MAX of `amt_credit_max_overdue` |
+| Bureau balance | `bureau_worst_status`, `bureau_dpd_month_share` | Worst DPD bucket (0–5) ever; months with status 1–5 / months with status 0–5 |
+| Previous applications | `prev_count`, `prev_refused_count`, `prev_refused_share` | By `name_contract_status`; share = refused / all |
+| Instalments | `inst_late_share`, `inst_max_days_late` | Late = `days_entry_payment` > `days_instalment`; share = late / paid instalments |
+| Instalments | `inst_underpaid_share` | `amt_payment` < `amt_instalment` / paid instalments |
+| POS / card | `pos_max_dpd`, `cc_max_dpd`, `cc_avg_utilisation` | MAX of `sk_dpd`; SUM(balance) / SUM(limit) where limit > 0 |
+
+Segment rates over these features follow section 1 (sums, not averages of rates; minimum group 1,000).

@@ -6,7 +6,7 @@ Metric definitions live in [DATA_DICTIONARY.md](../DATA_DICTIONARY.md); the over
 ## Data and scope
 
 **D-001 · Dataset and scope**
-Use the Kaggle *Home Credit Default Risk* dataset. Phase one uses only `application_train` (~307k rows, 122 columns); the other six tables are a planned extension. `application_test` is not used because it has no target.
+Use the Kaggle *Home Credit Default Risk* dataset. Phase one uses only `application_train` (~307k rows, 122 columns); the other six tables were added in v2 (D-033). `application_test` is not used because it has no target.
 *Why:* one well-understood table is enough to build and validate the full pipeline before adding joins.
 
 **D-002 · Project location**
@@ -128,6 +128,36 @@ Windows Task Scheduler runs the recurring jobs; AI-written reports run through `
 **D-032 · Automation design**
 Tasks run while the user is logged in (no stored password). The weekly summary is fixed-template (no LLM, no token cost). The monthly AI review runs only when there is a new load, with a narrow tool allowlist, and only creates a Gmail draft. Every task writes a log; failures and AI-review completion are reported via Mail B.
 *Why:* predictable cost and behaviour for unattended runs.
+
+## Credit history (v2)
+
+**D-033 · v2 scope**
+All six credit-history tables (bureau, bureau_balance, previous_application, POS_CASH_balance, installments_payments, credit_card_balance; ~58M rows) are loaded in full into `raw` and `clean`, including rows of `application_test` customers. Customer features are computed only for applicants present in the analytics layer.
+*Why:* `raw` stays an exact copy and row counts reconcile with the source files; filtering happens once, at the feature step.
+
+**D-034 · History snapshot**
+The credit-history tables are loaded once as a snapshot, not split into the simulated monthly files. Every feature table and view joins to `analytics.fact_application`, so only applications that have already arrived are visible.
+*Why:* the tables have no calendar dates to simulate, and the join keeps the simulated timeline consistent (no history shows up for an applicant before their application is loaded).
+
+**D-035 · Point-in-time rule**
+Only information dated on or before the application (day 0) is used. Observed events dated after it (e.g. 17 rows of `bureau.days_credit_update` > 0) are excluded from features and counted by a data-quality check. Planned contract dates may lie in the future (`bureau.days_credit_enddate`, `previous_application.days_last_due_1st_version`); they are treated as contract terms known at signing, never as observed events. The placeholder 365243 means "not applicable" and becomes NULL.
+*Why:* prevents target leakage; the profile showed which date columns can legitimately be positive.
+
+**D-036 · Bulk loading**
+`BULK INSERT` (`FORMAT = 'CSV'`, `TABLOCK`) loads each file into a text-only `raw` table; a set-based procedure converts it into a typed `clean` table. Both use clustered columnstore indexes. One transaction per table, with the reconciliation source = raw = clean + quarantine. pandas is not used for loading. The SQL Server service account gets read-only access to `data/source`.
+*Why:* row-by-row inserts from Python would take hours for 58M rows; columnstore compresses the text-heavy tables and suits aggregation.
+
+**D-037 · Customer-level features**
+Secondary tables are aggregated in SQL to one row per `sk_id_curr` before any join (bureau_balance first per `sk_id_bureau`). Child rows whose parent key is missing are dropped from parent-based features and counted. Customers without records get a "No history" category instead of zeros. Power BI and the `ai` schema receive only customer-level and segment views, never raw history rows.
+*Why:* avoids row multiplication in joins, keeps "no history" distinguishable from "clean history", and keeps the Power BI model small.
+
+**D-038 · Synthetic test data for v2**
+Tests for the credit-history layer use rows generated in code; no sample of the Kaggle files is stored in the repository.
+*Why:* the data may not be redistributed (D-018), and synthetic rows make edge cases explicit.
+
+**D-039 · Scheduled tasks during development**
+The `\CreditRisk\` scheduled tasks are disabled (not removed) while the working folder is on a development branch and re-enabled after the merge.
+*Why:* the tasks run whatever code is checked out; unfinished code must not write to the database.
 
 ## Repository
 
