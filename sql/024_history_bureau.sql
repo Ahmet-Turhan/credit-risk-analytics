@@ -73,39 +73,47 @@ SELECT
     CASE WHEN t.sk_id_curr IS NULL OR t.sk_id_bureau IS NULL THEN 1 ELSE 0 END AS is_invalid_key,
     CONCAT(r.sk_id_curr, '|', r.sk_id_bureau) AS key_raw,
     -- non-empty values that could not be typed (the 365243 placeholder is not a failure)
-      IIF(r.days_credit            IS NOT NULL AND TRY_CAST(r.days_credit AS INT) IS NULL, 1, 0)
-    + IIF(r.credit_day_overdue     IS NOT NULL AND t.credit_day_overdue IS NULL, 1, 0)
-    + IIF(r.days_credit_enddate    IS NOT NULL AND TRY_CAST(r.days_credit_enddate AS INT) IS NULL, 1, 0)
-    + IIF(r.days_enddate_fact      IS NOT NULL AND TRY_CAST(r.days_enddate_fact AS INT) IS NULL, 1, 0)
+      IIF(r.days_credit IS NOT NULL AND (n.days_credit IS NULL OR n.days_credit <> ROUND(n.days_credit, 0)), 1, 0)
+    + IIF(r.credit_day_overdue IS NOT NULL AND (n.credit_day_overdue IS NULL OR n.credit_day_overdue <> ROUND(n.credit_day_overdue, 0)), 1, 0)
+    + IIF(r.days_credit_enddate IS NOT NULL AND (n.days_credit_enddate IS NULL OR n.days_credit_enddate <> ROUND(n.days_credit_enddate, 0)), 1, 0)
+    + IIF(r.days_enddate_fact IS NOT NULL AND (n.days_enddate_fact IS NULL OR n.days_enddate_fact <> ROUND(n.days_enddate_fact, 0)), 1, 0)
     + IIF(r.amt_credit_max_overdue IS NOT NULL AND t.amt_credit_max_overdue IS NULL, 1, 0)
-    + IIF(r.cnt_credit_prolong     IS NOT NULL AND t.cnt_credit_prolong IS NULL, 1, 0)
+    + IIF(r.cnt_credit_prolong IS NOT NULL AND (n.cnt_credit_prolong IS NULL OR n.cnt_credit_prolong <> ROUND(n.cnt_credit_prolong, 0)), 1, 0)
     + IIF(r.amt_credit_sum         IS NOT NULL AND t.amt_credit_sum IS NULL, 1, 0)
     + IIF(r.amt_credit_sum_debt    IS NOT NULL AND t.amt_credit_sum_debt IS NULL, 1, 0)
     + IIF(r.amt_credit_sum_limit   IS NOT NULL AND t.amt_credit_sum_limit IS NULL, 1, 0)
     + IIF(r.amt_credit_sum_overdue IS NOT NULL AND t.amt_credit_sum_overdue IS NULL, 1, 0)
-    + IIF(r.days_credit_update     IS NOT NULL AND TRY_CAST(r.days_credit_update AS INT) IS NULL, 1, 0)
+    + IIF(r.days_credit_update IS NOT NULL AND (n.days_credit_update IS NULL OR n.days_credit_update <> ROUND(n.days_credit_update, 0)), 1, 0)
     + IIF(r.amt_annuity            IS NOT NULL AND t.amt_annuity IS NULL, 1, 0)
     + IIF(LEN(r.credit_active) > 20 OR LEN(r.credit_currency) > 20 OR LEN(r.credit_type) > 60, 1, 0)
       AS conversion_failures,
     (SELECT r.* FOR JSON PATH, WITHOUT_ARRAY_WRAPPER) AS raw_row_json
 FROM raw.bureau AS r
 CROSS APPLY (SELECT
+    TRY_CAST(r.days_credit AS DECIMAL(19,4)) AS days_credit,
+    TRY_CAST(r.credit_day_overdue AS DECIMAL(19,4)) AS credit_day_overdue,
+    TRY_CAST(r.days_credit_enddate AS DECIMAL(19,4)) AS days_credit_enddate,
+    TRY_CAST(r.days_enddate_fact AS DECIMAL(19,4)) AS days_enddate_fact,
+    TRY_CAST(r.cnt_credit_prolong AS DECIMAL(19,4)) AS cnt_credit_prolong,
+    TRY_CAST(r.days_credit_update AS DECIMAL(19,4)) AS days_credit_update
+) AS n          -- integers may be written as "-492.0" in the source
+CROSS APPLY (SELECT
     TRY_CAST(r.sk_id_curr AS INT)                                AS sk_id_curr,
     TRY_CAST(r.sk_id_bureau AS INT)                              AS sk_id_bureau,
     CAST(r.credit_active AS VARCHAR(20))                         AS credit_active,
     CAST(r.credit_currency AS VARCHAR(20))                       AS credit_currency,
-    NULLIF(TRY_CAST(r.days_credit AS INT), 365243)               AS days_credit,
-    TRY_CAST(r.credit_day_overdue AS INT)                        AS credit_day_overdue,
-    NULLIF(TRY_CAST(r.days_credit_enddate AS INT), 365243)       AS days_credit_enddate,
-    NULLIF(TRY_CAST(r.days_enddate_fact AS INT), 365243)         AS days_enddate_fact,
+    NULLIF(CASE WHEN n.days_credit = ROUND(n.days_credit, 0) THEN CAST(n.days_credit AS INT) END, 365243) AS days_credit,
+    CASE WHEN n.credit_day_overdue = ROUND(n.credit_day_overdue, 0) THEN CAST(n.credit_day_overdue AS INT) END AS credit_day_overdue,
+    NULLIF(CASE WHEN n.days_credit_enddate = ROUND(n.days_credit_enddate, 0) THEN CAST(n.days_credit_enddate AS INT) END, 365243) AS days_credit_enddate,
+    NULLIF(CASE WHEN n.days_enddate_fact = ROUND(n.days_enddate_fact, 0) THEN CAST(n.days_enddate_fact AS INT) END, 365243) AS days_enddate_fact,
     COALESCE(TRY_CAST(r.amt_credit_max_overdue AS DECIMAL(18,2)), TRY_CAST(TRY_CAST(r.amt_credit_max_overdue AS FLOAT) AS DECIMAL(18,2))) AS amt_credit_max_overdue,
-    TRY_CAST(r.cnt_credit_prolong AS INT)                        AS cnt_credit_prolong,
+    CASE WHEN n.cnt_credit_prolong = ROUND(n.cnt_credit_prolong, 0) THEN CAST(n.cnt_credit_prolong AS INT) END AS cnt_credit_prolong,
     COALESCE(TRY_CAST(r.amt_credit_sum AS DECIMAL(18,2)), TRY_CAST(TRY_CAST(r.amt_credit_sum AS FLOAT) AS DECIMAL(18,2))) AS amt_credit_sum,
     COALESCE(TRY_CAST(r.amt_credit_sum_debt AS DECIMAL(18,2)), TRY_CAST(TRY_CAST(r.amt_credit_sum_debt AS FLOAT) AS DECIMAL(18,2))) AS amt_credit_sum_debt,
     COALESCE(TRY_CAST(r.amt_credit_sum_limit AS DECIMAL(18,2)), TRY_CAST(TRY_CAST(r.amt_credit_sum_limit AS FLOAT) AS DECIMAL(18,2))) AS amt_credit_sum_limit,
     COALESCE(TRY_CAST(r.amt_credit_sum_overdue AS DECIMAL(18,2)), TRY_CAST(TRY_CAST(r.amt_credit_sum_overdue AS FLOAT) AS DECIMAL(18,2))) AS amt_credit_sum_overdue,
     CAST(r.credit_type AS VARCHAR(60))                           AS credit_type,
-    NULLIF(TRY_CAST(r.days_credit_update AS INT), 365243)        AS days_credit_update,
+    NULLIF(CASE WHEN n.days_credit_update = ROUND(n.days_credit_update, 0) THEN CAST(n.days_credit_update AS INT) END, 365243) AS days_credit_update,
     COALESCE(TRY_CAST(r.amt_annuity AS DECIMAL(18,2)), TRY_CAST(TRY_CAST(r.amt_annuity AS FLOAT) AS DECIMAL(18,2))) AS amt_annuity
 ) AS t;
 GO

@@ -62,7 +62,7 @@ def test_check_result():
 def test_load_bureau(bulk_dir):
     _write(bulk_dir, "bureau", [
         BUREAU_HEADER,
-        "100001,5000001,Closed,currency 1,-857,0,-492,-553,,0,112500.0,0.0,0.0,0.0,Consumer credit,-155,0.0",
+        "100001,5000001,Closed,currency 1,-857,0,-492.0,-553.0,,0,112500.0,0.0,0.0,0.0,Consumer credit,-155,0.0",
         "100001,5000002,Active,currency 1,-100,0,365243,,1.5e3,0,8.17e-08,-4705600.32,-586406.115,0.0,"
         "\"Loan for business development\",5,",
         "100002,5000003,Active,currency 2,-10,0,31199,,,1,135000,,,0,Credit card,-1,",
@@ -78,6 +78,7 @@ def test_load_bureau(bulk_dir):
     assert float(b.amt_credit_max_overdue) == 1500.0           # scientific notation
     assert float(b.amt_credit_sum_debt) == -4705600.32 and float(b.amt_credit_sum_limit) == -586406.12
     assert b.days_credit_update == 5 and b.amt_annuity is None
+    assert rows[5000001].days_credit_enddate == -492       # "-492.0" in the source
     assert rows[5000003].days_credit_enddate == 31199          # planned date stays (contract term)
     assert _raw_query("SELECT key_raw FROM ops.quarantine_history WHERE table_name = 'bureau'")[0][0] == "abc|5000004"
     with connect() as c:
