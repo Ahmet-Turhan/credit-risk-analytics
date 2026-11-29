@@ -102,15 +102,15 @@ if ($Rebaseline) {
         if ($applied[$s.Name] -eq $hash) { continue }
         $spec = "${BaseRef}:sql/$($s.Name)"
         # the applied file may have had LF (blob) or CRLF (checkout filters) line endings
-        $base = $null
+        $baseBytes = $null
         foreach ($opt in 'blob', '--filters') {                              # no pipeline: it would unroll byte arrays
             $cand = Get-GitBytes "cat-file $opt $spec"
-            if ($cand -and (Get-Sha256 $cand) -eq $applied[$s.Name]) { $base = $cand; break }
+            if ($cand -and (Get-Sha256 $cand) -eq $applied[$s.Name]) { $baseBytes = $cand; break }
         }
-        if (-not $base) {
+        if (-not $baseBytes) {
             Write-Log "REFUSED  $($s.Name) ($BaseRef does not match the applied checksum)"; $refused++; continue
         }
-        if ((Get-SqlCode $base) -ne (Get-SqlCode $bytes)) {
+        if ((Get-SqlCode $baseBytes) -ne (Get-SqlCode $bytes)) {
             Write-Log "REFUSED  $($s.Name) (code changed, not only comments → run it normally)"; $refused++; continue
         }
         $todo += [pscustomobject]@{ Name = $s.Name; Hash = $hash }
