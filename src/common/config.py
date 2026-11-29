@@ -16,6 +16,8 @@ def settings() -> dict:
     # Overrides such as the test database
     if db := os.environ.get("CRA_DATABASE"):
         cfg["database"]["database"] = db
+    # Credit-history source tables live in a separate, unbacked-up database (D-041)
+    cfg["database"]["raw_database"] = cfg["database"]["database"] + "_raw"
     return cfg
 
 

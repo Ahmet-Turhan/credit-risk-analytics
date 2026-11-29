@@ -151,7 +151,8 @@ foreach ($s in $scripts) {
     }
 
     Write-Log "RUNNING ($state)  $($s.Name)"
-    $out = & sqlcmd @base -d master -v "DbName=$Database" -i $s.FullName   # scripts use USE [$(DbName)]
+    # scripts use USE [$(DbName)]; credit-history scripts also [$(RawDbName)] (D-041)
+    $out = & sqlcmd @base -d master -v "DbName=$Database" "RawDbName=$($Database)_raw" -i $s.FullName
     $out | ForEach-Object { Add-Content -Path $log -Value "    $_" -Encoding UTF8 }
     if ($LASTEXITCODE -ne 0) {
         $out | Write-Host

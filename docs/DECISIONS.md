@@ -132,7 +132,7 @@ Tasks run while the user is logged in (no stored password). The weekly summary i
 ## Credit history (v2)
 
 **D-033 · v2 scope**
-All six credit-history tables (bureau, bureau_balance, previous_application, POS_CASH_balance, installments_payments, credit_card_balance; ~58M rows) are loaded in full into `raw` and `clean`, including rows of `application_test` customers. Customer features are computed only for applicants present in the analytics layer.
+All six credit-history tables (bureau, bureau_balance, previous_application, POS_CASH_balance, installments_payments, credit_card_balance; ~58M rows) are loaded in full into `raw` and `clean` of the separate history database (D-041), including rows of `application_test` customers. Customer features are computed only for applicants present in the analytics layer.
 *Why:* `raw` stays an exact copy and row counts reconcile with the source files; filtering happens once, at the feature step.
 
 **D-034 · History snapshot**
@@ -158,6 +158,14 @@ Tests for the credit-history layer use rows generated in code; no sample of the 
 **D-039 · Scheduled tasks during development**
 The `\CreditRisk\` scheduled tasks are disabled (not removed) while the working folder is on a development branch and re-enabled after the merge.
 *Why:* the tasks run whatever code is checked out; unfinished code must not write to the database.
+
+**D-040 · Backup policy**
+A backup is taken only before risky steps: scripts that delete or alter data (`run_sql.ps1`, once per run), one-off data fixes, a merge into `main`, and other steps where a rollback point is clearly needed. Every backup uses `COMPRESSION`, `CHECKSUM` and `RESTORE VERIFYONLY`. Labelled backups (e.g. `CreditRiskDW_20261129_185817_v1.0.bak`; a label is added only with the owner's approval) are permanent. Of the unlabelled backups, the newest 2 per database are kept; after each successful backup older ones are moved to the Recycle Bin, not deleted. Only the analysis database is backed up (D-041).
+*Why:* v2 backups are much larger; the release baseline plus two recent states cover the rollback of the current step without filling the disk.
+
+**D-041 · Separate database for credit-history sources**
+The six credit-history tables (`raw` text copy and `clean` typed copy) live in their own database `<DbName>_raw` (`CreditRiskDW_raw`; tests: `CreditRiskDW_test_raw`), SIMPLE recovery, never backed up. Customer-level features (one row per `sk_id_curr`) are materialized from it into tables of the analysis database, so Power BI, the `ai` views and `claude_reader` never query the raw database. SQL scripts reach it through the sqlcmd variable `$(RawDbName)`, Python through `settings()["database"]["raw_database"]`. Recovery: restore the analysis database from its backup and reload the raw database from `data/source`.
+*Why:* ~58M rows that can be reloaded from the CSV files would multiply backup size and time; materialized features keep the backed-up database self-contained and avoid cross-database permissions for the read-only login.
 
 ## Repository
 
