@@ -167,6 +167,10 @@ A backup is taken only before risky steps: scripts that delete or alter data (`r
 The six credit-history tables (`raw` text copy and `clean` typed copy) live in their own database `<DbName>_raw` (`CreditRiskDW_raw`; tests: `CreditRiskDW_test_raw`), SIMPLE recovery, never backed up. Customer-level features (one row per `sk_id_curr`) are materialized from it into tables of the analysis database, so Power BI, the `ai` views and `claude_reader` never query the raw database. SQL scripts reach it through the sqlcmd variable `$(RawDbName)`, Python through `settings()["database"]["raw_database"]`. Recovery: restore the analysis database from its backup and reload the raw database from `data/source`.
 *Why:* ~58M rows that can be reloaded from the CSV files would multiply backup size and time; materialized features keep the backed-up database self-contained and avoid cross-database permissions for the read-only login.
 
+**D-042 · Bureau feature rules**
+A bureau credit with `days_credit_update` > 0 is excluded as a whole, together with its monthly rows. Empty or negative active debt counts as 0. Rates are stored as numerator and denominator (`bureau_months_dpd`, `bureau_months_known`), never as a per-customer share. The feature table has no foreign key to the fact table and is rebuilt completely (TRUNCATE + INSERT) from the current fact table.
+*Why:* a partly updated credit cannot be split into "before" and "after" the application; a negative balance is a credit in the customer's favour, not debt; segment rates must be SUM/SUM (D-006); a full rebuild stays consistent with loads and rollbacks of the fact table.
+
 ## Repository
 
 **D-017 · Language**

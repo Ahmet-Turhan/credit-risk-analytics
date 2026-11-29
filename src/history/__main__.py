@@ -1,4 +1,4 @@
-"""Command line: python -m src.history {profile | load [table ...]}"""
+"""Command line: python -m src.history {profile | load [table ...] | features [set ...]}"""
 import os
 import sys
 
@@ -14,8 +14,14 @@ def main() -> None:
         for r in results:
             print(f"{r.table:<16} {r.status:<8} {r.counts} {r.error or ''}")
         sys.exit(0 if all(r.status == "SUCCESS" for r in results) else 1)
+    elif cmd == "features":
+        from . import features
+        results = features.run(args or None, triggered_by=os.environ.get("CRA_TRIGGER", "manual"))
+        for r in results:
+            print(f"{r.feature_set:<16} {r.status:<8} {r.counts} {r.error or ''}")
+        sys.exit(0 if all(r.status == "SUCCESS" for r in results) else 1)
     else:
-        sys.exit("Usage: python -m src.history {profile | load [table ...]}")
+        sys.exit("Usage: python -m src.history {profile | load [table ...] | features [set ...]}")
 
 
 if __name__ == "__main__":

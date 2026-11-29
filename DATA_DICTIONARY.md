@@ -317,13 +317,29 @@ Rows of `application_test` customers (~15% of each table) are loaded but get no 
 | Area | Feature (proposal) | Definition |
 |---|---|---|
 | History flags | `has_bureau`, `has_prev_application`, ... | Customer has at least one record; otherwise the "No history" category |
-| Bureau | `bureau_credit_count`, `bureau_active_count` | Credits by `credit_active` |
-| Bureau | `bureau_active_debt` | SUM of `amt_credit_sum_debt` over active credits |
-| Bureau | `bureau_overdue_now_count`, `bureau_max_overdue_amt` | `credit_day_overdue` > 0; MAX of `amt_credit_max_overdue` |
-| Bureau balance | `bureau_worst_status`, `bureau_dpd_month_share` | Worst DPD bucket (0–5) ever; months with status 1–5 / months with status 0–5 |
+| Bureau | *final, see "Bureau features" below* | |
 | Previous applications | `prev_count`, `prev_refused_count`, `prev_refused_share` | By `name_contract_status`; share = refused / all |
 | Instalments | `inst_late_share`, `inst_max_days_late` | Late = `days_entry_payment` > `days_instalment`; share = late / paid instalments |
 | Instalments | `inst_underpaid_share` | `amt_payment` < `amt_instalment` / paid instalments |
 | POS / card | `pos_max_dpd`, `cc_max_dpd`, `cc_avg_utilisation` | MAX of `sk_dpd`; SUM(balance) / SUM(limit) where limit > 0 |
 
 Segment rates over these features follow section 1 (sums, not averages of rates; minimum group 1,000).
+
+### Bureau features – `analytics.fact_customer_bureau` (final, 9.1b)
+
+Built by `analytics.usp_build_customer_bureau` (sql/025, `python -m src.history features bureau`); each build is logged in `ops.feature_build`. One row per application in `analytics.fact_application` (D-034). A *usable credit* is a `bureau` row of that applicant with `days_credit_update` ≤ 0 or empty; credits updated after the application are dropped completely, including their monthly rows (D-035, D-042).
+
+| Column | Definition | No history |
+|---|---|---|
+| `has_bureau` | 1 if the applicant has at least one usable credit | 0 |
+| `has_bureau_balance` | 1 if those credits have at least one month with status 0–5 | 0 |
+| `bureau_credit_count` | Usable credits | NULL |
+| `bureau_active_count` / `bureau_closed_count` | Usable credits with `credit_active` = Active / Closed (Sold and Bad debt are in the total only) | NULL |
+| `bureau_active_debt` | SUM of `amt_credit_sum_debt` over active credits; empty or negative debt counts as 0 | NULL |
+| `bureau_overdue_now_count` | Credits with `credit_day_overdue` > 0 | NULL |
+| `bureau_max_overdue_amt` | MAX of `amt_credit_max_overdue`; NULL if never reported | NULL |
+| `bureau_worst_status` | Highest days-past-due bucket (0–5) in any month of any usable credit; NULL without monthly status | NULL |
+| `bureau_months_known` | Months with status 0–5 (C and X are not counted) | NULL |
+| `bureau_months_dpd` | Months with status 1–5. DPD month share of a segment = `SUM(bureau_months_dpd) / SUM(bureau_months_known)` | NULL |
+
+`ops.feature_build` also records `excluded_future_rows` (bureau rows with `days_credit_update` > 0, all customers) and `orphan_child_rows` (bureau_balance rows without a bureau parent). The build fails (THROW, nothing changed) unless rows = applications and the credit counts add up to the usable credits.
