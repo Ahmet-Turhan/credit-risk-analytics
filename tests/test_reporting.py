@@ -1,4 +1,4 @@
-"""Raporlama: biçim, verify_numbers'ın değiştirilmiş sayıyı yakalaması, test DB'den facts toplama."""
+"""Reporting: formatting, verify_numbers catching a changed number, collecting facts from the test DB."""
 import pytest
 from openpyxl import load_workbook
 
@@ -38,8 +38,8 @@ def test_xlsx_passes_then_tampering_is_caught(tmp_path):
     assert verify_xlsx(path, _data()) == []
     wb = load_workbook(path)
     ws = wb["Monthly Trend"]
-    ws["C5"] = 0.0812                      # sayıyı değiştir
-    ws["A30"] = "Default rate rose to 9.99%"  # uydurma sayı içeren metin
+    ws["C5"] = 0.0812                      # change the number
+    ws["A30"] = "Default rate rose to 9.99%"  # text with an invented number
     wb.save(path)
     problems = verify_xlsx(path, _data())
     assert any("0.0812" in p for p in problems) and any("'9.99'" in p for p in problems)
@@ -61,7 +61,7 @@ def test_texts_allow_facts_and_constants():
     assert verify_texts([("s3", "Default rate 8.1%")], data) == ["s3: '8.1' (metin: 'Default rate 8.1%')"]
 
 
-@pytest.mark.skipif(not has_secret("claude_reader"), reason="claude_reader şifresi yok")
+@pytest.mark.skipif(not has_secret("claude_reader"), reason="no claude_reader password")
 def test_collect_from_test_db(db, small_limits):
     from src.reporting.facts import Collector
     r = process_file(_inbox_file(small_limits, make_rows(100, 1, "2026-01")))

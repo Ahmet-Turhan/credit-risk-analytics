@@ -1,4 +1,4 @@
-"""Uçtan uca yükleme senaryoları – CreditRiskDW_test üzerinde (her test öncesi boşaltılır)."""
+"""End-to-end load scenarios – on CreditRiskDW_test (emptied before each test)."""
 from decimal import Decimal
 
 import pytest
@@ -16,7 +16,7 @@ TABLES_IN_DELETE_ORDER = ["ops.dq_check_result", "ops.etl_run_log", "analytics.a
 @pytest.fixture
 def db(small_limits):
     name = settings()["database"]["database"]
-    assert name.endswith("_test"), f"Testler sadece test DB'de çalışır, bağlanılan: {name}"
+    assert name.endswith("_test"), f"Tests only run on the test DB, connected to: {name}"
     conn = connect()
     cur = conn.cursor()
     for t in TABLES_IN_DELETE_ORDER:
@@ -49,9 +49,9 @@ def test_good_file_loads(db, small_limits):
 
 def test_type_traps_convert(db, small_limits):
     df = make_rows(20, 1, "2026-01")
-    df.loc[0, "EXT_SOURCE_2"] = "8.173616518884397e-08"   # bilimsel gösterim
-    df.loc[0, "CNT_FAM_MEMBERS"] = "3.0"                  # sayım "x.0"
-    df.loc[0, "DAYS_REGISTRATION"] = "-1186.000000000001" # ondalıklı gün
+    df.loc[0, "EXT_SOURCE_2"] = "8.173616518884397e-08"   # scientific notation
+    df.loc[0, "CNT_FAM_MEMBERS"] = "3.0"                  # count as "x.0"
+    df.loc[0, "DAYS_REGISTRATION"] = "-1186.000000000001" # fractional days
     df.loc[0, "DAYS_EMPLOYED"] = "365243"                 # bilinmiyor
     df.loc[0, "CODE_GENDER"] = "XNA"
     r = process_file(_inbox_file(small_limits, df))
@@ -72,7 +72,7 @@ def test_same_file_twice_skipped(db, small_limits):
 
 def test_corrected_file_replaces_previous(db, small_limits):
     first = process_file(_inbox_file(small_limits, make_rows(50, 1, "2026-01")))
-    fixed = make_rows(60, 1, "2026-01")          # aynı ad, farklı içerik (10 satır fazla)
+    fixed = make_rows(60, 1, "2026-01")          # same name, different content (10 more rows)
     second = process_file(_inbox_file(small_limits, fixed))
     assert second.status == "SUCCESS", second.message
     assert _count(db, "SELECT status FROM ops.load_file WHERE load_id = ?", first.load_id) == "ROLLED_BACK"
@@ -126,7 +126,7 @@ def test_rejected_files_logged(db, small_limits, case):
 
 
 def test_zscore_warns_on_shifted_month(db, small_limits):
-    # 6 aylık referans (%10 temerrüt) + temerrüdü %30 olan ay → |z| > 2 → WARNING
+    # 6-month reference (10% defaults) + a month with 30% defaults → |z| > 2 → WARNING
     for i, m in enumerate(["2025-07", "2025-08", "2025-09", "2025-10", "2025-11", "2025-12"]):
         r = process_file(_inbox_file(small_limits, make_rows(200, 10_000 * (i + 1), m),
                                      f"applications_{m.replace('-', '_')}.csv"))

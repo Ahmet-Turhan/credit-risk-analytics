@@ -1,4 +1,4 @@
-"""Simülasyon testleri: sentetik veriyle birim testleri + (varsa) gerçek çıktı mutabakatı."""
+"""Simulation tests: unit tests on synthetic data + reconciliation of the real output (if present)."""
 import json
 from pathlib import Path
 
@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture(scope="module")
 def synthetic() -> pd.DataFrame:
-    # 24.000 satırlık sahte kaynak: %10 döner kredi, %15 yüksek kredi/mal fiyatı
+    # 24,000-row fake source: 10% revolving loans, 15% high credit/goods price
     rng = np.random.default_rng(0)
     n = 24_000
     goods = rng.uniform(100_000, 500_000, n).round(1)
@@ -45,7 +45,7 @@ def test_anomaly_months_shift(synthetic):
     rev_share = f["is_revolving"].groupby(period).mean()
     ctg_share = f["is_high_ctg"].groupby(period).mean()
     others = [m for m in rev_share.index if m not in ("2026-03", "2026-08")]
-    # Anomali ayında pay, diğer ayların en yüksek değerinden belirgin yüksek
+    # In the anomaly month the share is clearly above the highest of the other months
     assert rev_share["2026-03"] > rev_share[others].max() * 1.4
     assert ctg_share["2026-08"] > ctg_share[others].max() * 1.6
 
@@ -57,16 +57,16 @@ def test_bad_weekday_rejected(synthetic):
         bm.assign_dates(bad)
 
 
-@pytest.mark.skipif(not (ROOT / "data/pending/manifest.json").exists(), reason="simülasyon çıktısı yok")
+@pytest.mark.skipif(not (ROOT / "data/pending/manifest.json").exists(), reason="no simulation output")
 def test_real_output_reconciles():
     m = json.loads((ROOT / "data/pending/manifest.json").read_text(encoding="utf-8"))
     assert sum(f["rows"] for f in m["files"]) == m["source_rows"]
     assert len(m["files"]) == 13
     monthly = [f for f in m["files"] if f["file"] != "applications_history.csv"]
-    assert all(5_000 <= f["rows"] <= 25_000 for f in monthly)   # D-010 dosya aralığı
-    # Dosyalar zamanla pending → inbox → archive/YYYY taşınır; nerede olursa olsun içerik değişmemiş olmalı
+    assert all(5_000 <= f["rows"] <= 25_000 for f in monthly)   # D-010 file size range
+    # Files move pending → inbox → archive/YYYY over time; wherever they are, the content must be unchanged
     for f in m["files"]:
         found = [p for p in [ROOT / "data/pending" / f["file"], ROOT / "data/inbox" / f["file"],
                              *(ROOT / "data/archive").glob(f"*/{f['file']}")] if p.exists()]
-        assert found, f"{f['file']} pending/inbox/archive'da yok"
+        assert found, f"{f['file']} not found in pending/inbox/archive"
         assert bm._sha256(found[0]) == f["sha256"]

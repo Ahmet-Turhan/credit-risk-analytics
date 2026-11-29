@@ -1,11 +1,11 @@
 ---
 name: pipeline-status
-description: Yükleme hattı ve veri kalitesi durumu (son çalıştırmalar, FAILED/WARNING, karantina, DQ kontrolleri) – "/pipeline-status" veya "yükleme durumu" denince kullan.
+description: Load pipeline and data quality status (latest runs, FAILED/WARNING, quarantine, DQ checks). Use for "/pipeline-status" or "load status" ("yükleme durumu").
 ---
 
 # /pipeline-status
 1. `tools\query.ps1 "SELECT TOP 10 * FROM ai.vw_etl_status ORDER BY run_id DESC"`
 2. `tools\query.ps1 "SELECT * FROM ai.vw_dq_summary WHERE status <> 'PASS'"`
-3. Kısa Türkçe özet: son yükleme, başarısız/uyarılı çalıştırmalar ve sebebi (`failed_step`, `error_message`), karantina satırları.
-4. FAILED varsa: dosya `data/rejected/` altında + `.reason.txt`; düzeltilmiş dosya aynı adla tekrar `inbox`'a konursa hat eskisini geri alıp yeniden yükler (D-011).
-5. Veri değişikliği önerme/yapma: bu komut salt-okunurdur.
+3. Short summary in the user's language (Turkish by default): latest load, failed/warning runs and why (`failed_step`, `error_message`), quarantined rows.
+4. If FAILED: the file is under `data/rejected/` with a `.reason.txt`; if a corrected file with the same name is put back into `inbox`, the pipeline rolls back the old load and loads it again (D-011).
+5. Do not propose or make data changes: this command is read-only.

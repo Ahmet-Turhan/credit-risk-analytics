@@ -1,4 +1,4 @@
-"""Dosya ön kontrolleri (veritabanı gerektirmez)."""
+"""File pre-checks (no database needed)."""
 from datetime import date
 
 import pytest

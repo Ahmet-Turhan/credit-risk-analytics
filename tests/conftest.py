@@ -1,9 +1,9 @@
-"""Ortak test ayarları: testler HER ZAMAN CreditRiskDW_test'e bağlanır, gerçek DB'ye değil."""
+"""Shared test settings: tests ALWAYS connect to CreditRiskDW_test, never to the real DB."""
 import os
 
 os.environ["CRA_DATABASE"] = "CreditRiskDW_test"
 os.environ["CRA_TRIGGER"] = "pytest"
-os.environ["CRA_MAIL_DISABLED"] = "1"     # testler asla gerçek mail göndermez
+os.environ["CRA_MAIL_DISABLED"] = "1"     # tests never send real mail
 
 import json
 from pathlib import Path
@@ -19,7 +19,7 @@ SPEC = json.loads((ROOT / "config" / "schema_application.json").read_text(encodi
 
 
 def _value(col: str, typ: str) -> str:
-    """Kurallara uyan örnek değer (sütun tipine göre)."""
+    """A sample value that passes the rules (by column type)."""
     special = {"amt_income_total": "180000.0", "amt_credit": "500000.0", "amt_annuity": "25000.5",
                "amt_goods_price": "450000.0", "days_birth": "-12000", "days_employed": "-2000",
                "days_registration": "-3000.0", "name_contract_type": "Cash loans",
@@ -37,11 +37,11 @@ def _value(col: str, typ: str) -> str:
 
 
 def make_rows(n: int, start_id: int, period: str) -> pd.DataFrame:
-    """period 'YYYY-MM' içinde n geçerli satır."""
+    """n valid rows within period 'YYYY-MM'."""
     row = {s["source"]: _value(s["column"], s["clean_type"]) for s in SPEC["columns"]}
     df = pd.DataFrame([row] * n)
     df["SK_ID_CURR"] = [str(start_id + i) for i in range(n)]
-    df["TARGET"] = ["1" if i % 10 == 0 else "0" for i in range(n)]    # %10 temerrüt
+    df["TARGET"] = ["1" if i % 10 == 0 else "0" for i in range(n)]    # 10% defaults
     days = pd.Period(period, "M").days_in_month
     df.insert(0, "application_date", [f"{period}-{(i % days) + 1:02d}" for i in range(n)])
     return df[SPEC["file_columns"]]
@@ -49,7 +49,7 @@ def make_rows(n: int, start_id: int, period: str) -> pd.DataFrame:
 
 @pytest.fixture
 def small_limits(tmp_path):
-    """Küçük test dosyaları için satır sınırları + geçici klasörler."""
+    """Row limits for small test files + temporary folders."""
     cfg = config.settings()
     saved_p, saved_paths = dict(cfg["pipeline"]), dict(cfg["paths"])
     cfg["pipeline"].update(monthly_min_rows=10, monthly_max_rows=5000)

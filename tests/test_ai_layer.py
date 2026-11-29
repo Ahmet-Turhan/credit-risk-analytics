@@ -1,4 +1,4 @@
-"""AI katmanı (013–015): what-if hesabı ve claude_reader izinleri – CreditRiskDW_test."""
+"""AI layer (013–015): what-if calculation and claude_reader permissions – CreditRiskDW_test."""
 import pyodbc
 import pytest
 
@@ -7,12 +7,12 @@ from src.pipeline.load import process_file
 from tests.conftest import make_rows
 from tests.test_pipeline_db import _count, _inbox_file, db  # noqa: F401  (db fixture)
 
-needs_reader = pytest.mark.skipif(not has_secret("claude_reader"), reason="claude_reader şifresi yok")
+needs_reader = pytest.mark.skipif(not has_secret("claude_reader"), reason="no claude_reader password")
 
 
 def _load_month(small_limits, n=100):
     df = make_rows(n, 1, "2026-01")
-    # 30 satır kredi/mal fiyatı 1,40 (hepsi temerrüt), 70 satır 1,00 (temerrüt yok)
+    # 30 rows with credit/goods price 1.40 (all defaults), 70 rows with 1.00 (no defaults)
     df.loc[:29, "AMT_GOODS_PRICE"] = "357142.86"     # 500000 / 357142.86 ≈ 1,40
     df.loc[:29, "TARGET"] = "1"
     df.loc[30:, "TARGET"] = "0"

@@ -1,13 +1,13 @@
 ---
 name: anomaly-check
-description: Belirli bir ayın anomali analizi ve kök neden araştırması (karışım etkisi mi, segment içi bozulma mı) – "/anomaly-check YYYY-MM" veya "bu ayda ne oldu" denince kullan.
+description: Anomaly analysis and root-cause investigation for one month (mix effect or within-segment deterioration). Use for "/anomaly-check YYYY-MM" or "what happened this month" ("bu ayda ne oldu").
 ---
 
 # /anomaly-check <YYYY-MM>
-1. `tools\query.ps1 "SELECT * FROM ai.vw_anomaly_monthly WHERE year_month = '<ay>'"` – z, referans, `ref_months` (işaretli aylar referansta yok, D-029).
-2. Önceki ayla karşılaştır: `tools\query.ps1 "SELECT * FROM ai.vw_segment_monthly WHERE year_month IN ('<önceki>','<ay>') AND dimension IN ('Contract type','Credit to goods') ORDER BY dimension, segment, year_month" -Save anomaly_<ay>`
-   Gerekirse 'Income type', 'Education', 'Age band'.
-3. Ayrım: (a) Karışım etkisi – bir segmentin adet/payı arttı, segment içi temerrüt oranı sabit. (b) Segment içi bozulma – aynı segmentin temerrüt oranı yükseldi.
-4. Bir grubun payı artınca diğerlerinin payı düşer ("yan etki" işaretleri) – bunu ayrıca açıkla.
-5. Simülasyonda 2026-03 ve 2026-08 anomalileri bilerek yerleştirildi (docs/simulation.md) – bunu belirt.
-6. Kanıt klasörünü (reports/_evidence/…) cevapta göster; doğrulanmamış neden → "hypothesis".
+1. `tools\query.ps1 "SELECT * FROM ai.vw_anomaly_monthly WHERE year_month = '<month>'"` – z, reference, `ref_months` (flagged months are excluded from the reference, D-029).
+2. Compare with the previous month: `tools\query.ps1 "SELECT * FROM ai.vw_segment_monthly WHERE year_month IN ('<previous>','<month>') AND dimension IN ('Contract type','Credit to goods') ORDER BY dimension, segment, year_month" -Save anomaly_<month>`
+   If needed also 'Income type', 'Education', 'Age band'.
+3. Distinguish: (a) Mix effect – a segment's count/share rose while its default rate stayed flat. (b) Within-segment deterioration – the same segment's default rate rose.
+4. When one group's share rises, the others' shares fall ("side effect" flags) – explain this separately.
+5. State that the 2026-03 and 2026-08 anomalies were planted in the simulation on purpose (docs/simulation.md).
+6. Show the evidence folder (reports/_evidence/…) in the answer; an unproven cause → "hypothesis".

@@ -1,4 +1,4 @@
-"""Sözlük kapsam testi: her Power BI view sütunu DATA_DICTIONARY.md'de kendi başlığı altında tanımlı olmalı."""
+"""Dictionary coverage test: every Power BI view column must be defined in DATA_DICTIONARY.md under its own heading."""
 import re
 from pathlib import Path
 
@@ -18,9 +18,9 @@ def test_every_view_column_documented():
         rows = conn.cursor().execute("""
             SELECT TABLE_SCHEMA + '.' + TABLE_NAME, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
             WHERE TABLE_SCHEMA = 'analytics' AND TABLE_NAME LIKE 'vw[_]pbi[_]%'""").fetchall()
-    assert rows, "view bulunamadı (012 çalıştı mı?)"
+    assert rows, "no views found (was 012 run?)"
     sections = _sections()
     missing = [f"{v}.{c}" for v, c in rows if f"| `{c}` |" not in sections.get(v, "")]
-    assert not missing, f"Sözlükte eksik: {missing}"
+    assert not missing, f"Missing from the dictionary: {missing}"
     extra = set(sections) - {v for v, _ in rows}
-    assert not extra, f"Sözlükte olup veritabanında olmayan view: {extra}"
+    assert not extra, f"In the dictionary but not in the database: {extra}"

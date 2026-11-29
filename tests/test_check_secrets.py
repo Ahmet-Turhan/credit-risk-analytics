@@ -1,4 +1,4 @@
-"""check_secrets: yasak dosya ve içerik kalıpları yakalanıyor, normal metin geçiyor."""
+"""check_secrets: blocked file and content patterns are caught, normal text passes."""
 from tools.check_secrets import check_path, check_text
 
 

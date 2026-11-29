@@ -1,4 +1,4 @@
-"""Mail B: izin listesi zorunlu, ekler, hata hattı durdurmaz. Gerçek SMTP'ye bağlanılmaz (sahte SMTP)."""
+"""Mail B: allowlist enforced, attachments, errors never stop the pipeline. No real SMTP connection (fake SMTP)."""
 import pytest
 
 from src.common import mail
@@ -36,7 +36,7 @@ def test_rejects_address_not_in_allowlist(fake):
     with pytest.raises(mail.MailRejected):
         mail.send("x", "y", to=["stranger@example.com"])
     with pytest.raises(mail.MailRejected):
-        mail.send("x", "y", to=[OK, "stranger@example.com"])   # biri bile dışarıdaysa hiç gönderme
+        mail.send("x", "y", to=[OK, "stranger@example.com"])   # if even one is outside the list, send nothing
     assert fake == []
 
 
@@ -58,7 +58,7 @@ def test_missing_attachment_rejected(fake, tmp_path):
 def test_smtp_failure_only_logs(fake, monkeypatch):
     def boom(*a, **k): raise OSError("network down")
     monkeypatch.setattr(mail.smtplib, "SMTP", boom)
-    assert mail.send_safe("x", "y") is False      # exception dışarı çıkmaz
+    assert mail.send_safe("x", "y") is False      # no exception escapes
 
 
 def test_alert_sends_body_with_dq(fake):

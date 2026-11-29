@@ -1,11 +1,11 @@
 ---
 name: segment-risk
-description: Bir boyuta göre segment riski (temerrüt oranı, lift, küçük örneklem) – "/segment-risk <boyut>" (ör. Occupation, Age band, Credit to goods) veya "hangi segment riskli" denince kullan.
+description: Segment risk by one dimension (default rate, lift, small samples). Use for "/segment-risk <dimension>" (e.g. Occupation, Age band, Credit to goods) or "which segment is risky" ("hangi segment riskli").
 ---
 
-# /segment-risk <boyut>
-1. Boyutlar: Contract type, Income type, Education, Occupation, Region rating, Age band, Credit to income, Annuity to income, Credit to goods. (Cinsiyet / aile durumu yok – D-019.)
-2. `tools\query.ps1 "SELECT * FROM ai.vw_segment_risk WHERE dimension = '<boyut>' ORDER BY lift DESC" -Save segment_<boyut>`
-3. Yorum: lift ≥ 1,25 ve ≥ 1.000 başvuru olanlar "riskli"; `is_small_sample = 'Yes'` olanları ayrıca belirt, sonuç çıkarma.
-4. Zaman içinde değişim istenirse: `ai.vw_segment_monthly` (yalnızca 5 boyut; `year_month` ile süz).
-5. Sayıları sorgudan aynen aktar; neden-sonuç iddiası → "hypothesis".
+# /segment-risk <dimension>
+1. Dimensions: Contract type, Income type, Education, Occupation, Region rating, Age band, Credit to income, Annuity to income, Credit to goods. (No gender / family status – D-019.)
+2. `tools\query.ps1 "SELECT * FROM ai.vw_segment_risk WHERE dimension = '<dimension>' ORDER BY lift DESC" -Save segment_<dimension>`
+3. Interpretation: segments with lift ≥ 1.25 and ≥ 1,000 applications are "risky"; mention `is_small_sample = 'Yes'` segments separately and draw no conclusions from them.
+4. For change over time: `ai.vw_segment_monthly` (5 dimensions only; filter by `year_month`).
+5. Copy numbers from the query as they are; any cause-and-effect claim → "hypothesis".

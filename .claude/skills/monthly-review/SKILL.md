@@ -1,22 +1,22 @@
 ---
 name: monthly-review
-description: Aylık kredi riski değerlendirmesi – facts.json topla, anomalileri ve segmentleri analiz et, {fact_id} yer tutuculu anlatıyı yaz, pptx + docx/PDF + xlsx üret, doğrula, Gmail TASLAĞI hazırla. "/monthly-review" veya "aylık rapor" denince kullan.
+description: Monthly credit risk review – collect facts.json, analyse anomalies and segments, write the narrative with {fact_id} placeholders, build pptx + docx/PDF + xlsx, verify, prepare a Gmail DRAFT. Use for "/monthly-review" or "monthly report" ("aylık rapor").
 ---
 
 # /monthly-review
 
-Kurallar (CLAUDE.md "Sıfır halüsinasyon" ve "Analiz kuralları"): sayı YAZMA, sadece `{fact_id}`; kaynak yalnızca `ai.*`; emin olmadığın yorum `hypotheses`'e; cinsiyet/aile durumu öneride YOK; min. grup 1.000.
+Rules (CLAUDE.md "Zero hallucination" and "Analysis rules"): NEVER type numbers, only `{fact_id}`; source is `ai.*` only; unproven interpretations go to `hypotheses`; gender/family status NEVER in recommendations; minimum group 1,000.
 
-## Adımlar
-1. Toplama: `.venv\Scripts\python.exe -m src.reporting collect` → çıktıdaki `reports/<run_id>/facts.json` yolunu not et.
-2. Durum: `tools\query.ps1 "SELECT * FROM ai.vw_etl_status"` – FAILED / WARNING varsa rapora yaz.
-3. Anomaliler: `tools\query.ps1 "SELECT * FROM ai.vw_anomaly_monthly WHERE is_anomaly = 'Yes'"`.
-   Her işaretli ay için kök neden: `tools\query.ps1 "SELECT * FROM ai.vw_segment_monthly WHERE year_month IN ('<önceki ay>','<ay>') AND dimension = '<boyut>'" -Save <konu>`
-   (karışım mı, segment içi bozulma mı? – adet/pay değişimi vs segment temerrüt oranı).
-4. Olgu kimliklerini gör: facts.json'daki `facts` anahtarları (ör. `kpi.default_rate`, `anomaly.2026_08.default_rate.z_score`, `seg.top1.lift`, `whatif.ctg125.approval_rate`). Metinde gereken her sayı için olgu yoksa: önce SQL/ai view'a ekle (onaylı script), sonra tekrar topla – asla elle yazma.
-5. `reports/<run_id>/narrative.json` yaz (biçim: `src/reporting/narrative.py` başındaki açıklama). Bölümler: summary, kpi, segments, thresholds, products, anomalies, whatif, recommendations; `hypotheses` bölüm bazında.
-6. Kontrol: `.venv\Scripts\python.exe -m src.reporting lint` (elle sayı / bilinmeyen olgu → düzelt).
-7. Üret: `.venv\Scripts\python.exe -m src.reporting build --xlsx --pptx --docx --pdf` (her çıktı verify_numbers'tan geçmeden oluşmaz).
-8. Görsel kontrol: slaytları PNG'ye aktar (PowerPoint COM `Slide.Export`), taşma/çakışma var mı bak.
-9. Mail: `/report-mail` adımları – alıcı SADECE `config/mail_allowlist.local.txt`; Gmail'de TASLAK; gönderim kullanıcı onayıyla.
-10. PROGRESS.md'ye kısa not (run_id, bulgular, uyarılar).
+## Steps
+1. Collect: `.venv\Scripts\python.exe -m src.reporting collect` → note the `reports/<run_id>/facts.json` path in the output.
+2. Status: `tools\query.ps1 "SELECT * FROM ai.vw_etl_status"` – report any FAILED / WARNING.
+3. Anomalies: `tools\query.ps1 "SELECT * FROM ai.vw_anomaly_monthly WHERE is_anomaly = 'Yes'"`.
+   Root cause for each flagged month: `tools\query.ps1 "SELECT * FROM ai.vw_segment_monthly WHERE year_month IN ('<previous month>','<month>') AND dimension = '<dimension>'" -Save <topic>`
+   (mix or within-segment deterioration? – count/share change vs segment default rate).
+4. Look up the fact ids: the `facts` keys in facts.json (e.g. `kpi.default_rate`, `anomaly.2026_08.default_rate.z_score`, `seg.top1.lift`, `whatif.ctg125.approval_rate`). If a number needed in the text has no fact: add it to SQL/an ai view first (approved script), then collect again – never type it by hand.
+5. Write `reports/<run_id>/narrative.json` (format: the docstring at the top of `src/reporting/narrative.py`). Sections: summary, kpi, segments, thresholds, products, anomalies, whatif, recommendations; `hypotheses` per section.
+6. Check: `.venv\Scripts\python.exe -m src.reporting lint` (typed number / unknown fact → fix).
+7. Build: `.venv\Scripts\python.exe -m src.reporting build --xlsx --pptx --docx --pdf` (no output is created unless it passes verify_numbers).
+8. Visual check: export the slides to PNG (PowerPoint COM `Slide.Export`) and look for overflow/overlap.
+9. Mail: follow `/report-mail` – recipients ONLY from `config/mail_allowlist.local.txt`; a DRAFT in Gmail; sending only with the user's approval.
+10. Add a short note to PROGRESS.md (run_id, findings, warnings).
