@@ -1,0 +1,5 @@
+#!/bin/sh
+# Push öncesi: tüm commit geçmişi taranır (geçmişte kalmış sızıntı da yakalanır)
+PY=".venv/Scripts/python.exe"
+[ -x "$PY" ] || PY="python"
+exec "$PY" tools/check_secrets.py --history

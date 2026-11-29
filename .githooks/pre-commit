@@ -1,0 +1,5 @@
+#!/bin/sh
+# Commit öncesi gizli bilgi / lisanslı veri taraması. Kurulum: git config core.hooksPath .githooks
+PY=".venv/Scripts/python.exe"
+[ -x "$PY" ] || PY="python"
+exec "$PY" tools/check_secrets.py --staged
