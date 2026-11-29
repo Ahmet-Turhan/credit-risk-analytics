@@ -149,3 +149,18 @@ def test_load_previous_application(bulk_dir):
                                               _prev_line(sk_id_prev=1, sk_id_curr=1, cnt_payment="12.5")])
     r = load_table("previous_application", source=bulk_dir)
     assert r.status == "FAILED" and "typed" in r.error         # 12.5 is not a whole number
+
+
+@needs_db
+def test_load_pos_cash_balance_mixed_case_name(bulk_dir):
+    """File name keeps the Kaggle spelling (POS_CASH_balance.csv); SQL objects are lower case."""
+    _write(bulk_dir, "POS_CASH_balance", ["SK_ID_PREV,SK_ID_CURR,MONTHS_BALANCE,CNT_INSTALMENT,CNT_INSTALMENT_FUTURE,"
+                                          "NAME_CONTRACT_STATUS,SK_DPD,SK_DPD_DEF",
+                                          "1803195,182943,-31,48.0,45.0,Active,0,0",
+                                          "1715348,367990,-33,36.0,35.0,Active,5,0",
+                                          "1715348,367990,-34,,,Signed,0,0"])
+    r = load_table("POS_CASH_balance", source=bulk_dir, triggered_by="pytest")
+    assert r.status == "SUCCESS", r.error
+    assert r.counts["rows_clean"] == 3
+    rows = _raw_query("SELECT cnt_instalment, sk_dpd FROM clean.pos_cash_balance ORDER BY months_balance DESC")
+    assert [tuple(x) for x in rows] == [(48, 0), (36, 5), (None, 0)]

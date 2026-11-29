@@ -20,6 +20,9 @@ TABLES = {
     "bureau": "clean.usp_load_bureau",
     "bureau_balance": "clean.usp_load_bureau_balance",
     "previous_application": "clean.usp_load_previous_application",
+    "installments_payments": "clean.usp_load_installments_payments",
+    "POS_CASH_balance": "clean.usp_load_pos_cash_balance",
+    "credit_card_balance": "clean.usp_load_credit_card_balance",
 }
 READ_BLOCK = 16 * 2**20
 

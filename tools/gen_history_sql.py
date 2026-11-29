@@ -28,7 +28,9 @@ def typed(col: str, typ: str) -> tuple[str, str | None]:
     raise ValueError(f"unsupported type: {col} {typ}")
 
 
-def script(table: str, spec: dict) -> str:
+def script(name: str, spec: dict) -> str:
+    """name = CSV file name (Kaggle spelling); SQL objects use it in lower case."""
+    table = name.lower()
     cols, keys = spec["columns"], spec["keys"]
     names = [c for c, _ in cols]
     ints = [(c, t) for c, t in cols if t in INT_TYPES]

@@ -14,6 +14,9 @@ from src.common.log import get_logger
 FEATURE_SETS = {
     "bureau": "analytics.usp_build_customer_bureau",
     "previous_application": "analytics.usp_build_customer_prev",
+    "installments": "analytics.usp_build_customer_installments",
+    "pos": "analytics.usp_build_customer_pos",
+    "credit_card": "analytics.usp_build_customer_card",
 }
 # Counts a procedure may return; each one is stored in the ops.feature_build column of the same name
 COUNT_COLUMNS = ("rows_customers", "rows_with_history", "source_rows_used", "child_rows_used",

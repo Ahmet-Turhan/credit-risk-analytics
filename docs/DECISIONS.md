@@ -175,6 +175,10 @@ A bureau credit with `days_credit_update` > 0 is excluded as a whole, together w
 Only the last application per contract (`flag_last_appl_per_contract` = Y) is counted; superseded ones are logged in `ops.feature_build.excluded_rule_rows`. The load scripts of the remaining history tables are generated from `config/schema_history.json` by `tools/gen_history_sql.py` (same shape as the hand-written bureau script 024); a test fails if a generated script is out of date.
 *Why:* the Kaggle description says several applications for one contract can exist by mistake, so counting them would inflate application and refusal counts; generating 37+ column conversions avoids copy-paste errors.
 
+**D-044 · Repayment feature rules**
+Instalment payment rows are combined per instalment before any customer feature: an instalment is late if its *last* payment came after the due day, and underpaid if the sum of its payments is below the instalment amount. POS, card and instalment features are stored in three tables (one per source) with the same "No history" rule as bureau. Card utilisation uses only months with a limit > 0 and counts negative balances as 0.
+*Why:* one instalment is often paid in several rows, so a row-level check would mark split payments as underpaid; one table per source keeps "no POS history" and "no card" distinguishable and keeps each build log readable.
+
 ## Repository
 
 **D-017 · Language**

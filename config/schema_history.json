@@ -43,6 +43,63 @@
         ["days_termination", "INT"],
         ["nflag_insured_on_approval", "TINYINT"]
       ]
+    },
+    "installments_payments": {
+      "script": "028_history_installments_payments.sql",
+      "keys": ["sk_id_prev", "sk_id_curr"],
+      "columns": [
+        ["sk_id_prev", "INT"],
+        ["sk_id_curr", "INT"],
+        ["num_instalment_version", "SMALLINT"],
+        ["num_instalment_number", "SMALLINT"],
+        ["days_instalment", "INT"],
+        ["days_entry_payment", "INT"],
+        ["amt_instalment", "DECIMAL(18,2)"],
+        ["amt_payment", "DECIMAL(18,2)"]
+      ]
+    },
+    "POS_CASH_balance": {
+      "script": "029_history_pos_cash_balance.sql",
+      "keys": ["sk_id_prev", "sk_id_curr", "months_balance"],
+      "columns": [
+        ["sk_id_prev", "INT"],
+        ["sk_id_curr", "INT"],
+        ["months_balance", "SMALLINT"],
+        ["cnt_instalment", "SMALLINT"],
+        ["cnt_instalment_future", "SMALLINT"],
+        ["name_contract_status", "VARCHAR(30)"],
+        ["sk_dpd", "INT"],
+        ["sk_dpd_def", "INT"]
+      ]
+    },
+    "credit_card_balance": {
+      "script": "030_history_credit_card_balance.sql",
+      "keys": ["sk_id_prev", "sk_id_curr", "months_balance"],
+      "columns": [
+        ["sk_id_prev", "INT"],
+        ["sk_id_curr", "INT"],
+        ["months_balance", "SMALLINT"],
+        ["amt_balance", "DECIMAL(18,2)"],
+        ["amt_credit_limit_actual", "DECIMAL(18,2)"],
+        ["amt_drawings_atm_current", "DECIMAL(18,2)"],
+        ["amt_drawings_current", "DECIMAL(18,2)"],
+        ["amt_drawings_other_current", "DECIMAL(18,2)"],
+        ["amt_drawings_pos_current", "DECIMAL(18,2)"],
+        ["amt_inst_min_regularity", "DECIMAL(18,2)"],
+        ["amt_payment_current", "DECIMAL(18,2)"],
+        ["amt_payment_total_current", "DECIMAL(18,2)"],
+        ["amt_receivable_principal", "DECIMAL(18,2)"],
+        ["amt_recivable", "DECIMAL(18,2)"],
+        ["amt_total_receivable", "DECIMAL(18,2)"],
+        ["cnt_drawings_atm_current", "SMALLINT"],
+        ["cnt_drawings_current", "SMALLINT"],
+        ["cnt_drawings_other_current", "SMALLINT"],
+        ["cnt_drawings_pos_current", "SMALLINT"],
+        ["cnt_instalment_mature_cum", "SMALLINT"],
+        ["name_contract_status", "VARCHAR(20)"],
+        ["sk_dpd", "INT"],
+        ["sk_dpd_def", "INT"]
+      ]
     }
   }
 }

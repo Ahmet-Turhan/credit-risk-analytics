@@ -319,9 +319,7 @@ Rows of `application_test` customers (~15% of each table) are loaded but get no 
 | History flags | `has_bureau`, `has_prev_application`, ... | Customer has at least one record; otherwise the "No history" category |
 | Bureau | *final, see "Bureau features" below* | |
 | Previous applications | *final, see "Previous-application features" below* | |
-| Instalments | `inst_late_share`, `inst_max_days_late` | Late = `days_entry_payment` > `days_instalment`; share = late / paid instalments |
-| Instalments | `inst_underpaid_share` | `amt_payment` < `amt_instalment` / paid instalments |
-| POS / card | `pos_max_dpd`, `cc_max_dpd`, `cc_avg_utilisation` | MAX of `sk_dpd`; SUM(balance) / SUM(limit) where limit > 0 |
+| Instalments, POS, card | *final, see "Repayment features" below* | |
 
 Segment rates over these features follow section 1 (sums, not averages of rates; minimum group 1,000).
 
@@ -356,3 +354,37 @@ Source table loaded by the generated script sql/026 (`tools/gen_history_sql.py`,
 | `prev_refused_count_2y` / `prev_count_2y` | The same, limited to `days_decision` ≥ −730 (last two years) | NULL |
 | `prev_days_since_last` | `−MAX(days_decision)`: days since the latest earlier decision | NULL |
 | `prev_approved_credit_sum` | SUM of `amt_credit` over approved applications (empty = 0) | NULL |
+
+### Repayment features – `analytics.fact_customer_installments`, `_pos`, `_card` (final, 9.3)
+
+Source tables loaded by the generated scripts sql/028–030. Built by sql/031 (`python -m src.history features installments | pos | credit_card`), logged in `ops.feature_build`. Each table has one row per application in `analytics.fact_application`. These sources carry `sk_id_curr` and are aggregated by it directly; rows without a `previous_application` parent still count and are reported as `orphan_child_rows`. Rows dated after the application (`days_*` > 0, `months_balance` > 0) are dropped (D-035).
+
+**Instalments** – payment rows are first combined per instalment (`sk_id_prev` × `num_instalment_version` × `num_instalment_number`), because one instalment can be paid in several rows (D-044).
+
+| Column | Definition | No history |
+|---|---|---|
+| `has_installments` | 1 if the applicant has at least one instalment | 0 |
+| `inst_count` | Instalments | NULL |
+| `inst_paid_count` | Instalments with at least one payment | NULL |
+| `inst_late_count` | Last payment after the due day (`days_instalment`). Late share = `SUM(inst_late_count) / SUM(inst_paid_count)` | NULL |
+| `inst_underpaid_count` | Paid instalments whose payments add up to less than `amt_instalment`. Share = `/ SUM(inst_paid_count)` | NULL |
+| `inst_max_days_late` | Largest delay of the last payment in days; 0 = never late | NULL |
+
+**POS / cash loans** (monthly rows of `POS_CASH_balance`)
+
+| Column | Definition | No history |
+|---|---|---|
+| `has_pos` | 1 if the applicant has at least one monthly row | 0 |
+| `pos_loan_count` | Distinct loans (`sk_id_prev`) | NULL |
+| `pos_months` / `pos_dpd_months` | Monthly rows / rows with `sk_dpd` > 0. DPD month share = `SUM(pos_dpd_months) / SUM(pos_months)` | NULL |
+| `pos_max_dpd` | MAX of `sk_dpd` (days past due) | NULL |
+
+**Credit cards** (monthly rows of `credit_card_balance`)
+
+| Column | Definition | No history |
+|---|---|---|
+| `has_credit_card` | 1 if the applicant has at least one monthly row | 0 |
+| `cc_card_count` | Distinct cards (`sk_id_prev`) | NULL |
+| `cc_months` / `cc_dpd_months` | Monthly rows / rows with `sk_dpd` > 0 | NULL |
+| `cc_max_dpd` | MAX of `sk_dpd` | NULL |
+| `cc_balance_sum` / `cc_limit_sum` | Over months with a limit > 0: SUM of positive balances / SUM of limits. Utilisation = `SUM(cc_balance_sum) / SUM(cc_limit_sum)` | NULL |

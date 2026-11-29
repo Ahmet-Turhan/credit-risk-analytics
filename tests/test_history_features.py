@@ -120,3 +120,73 @@ def test_build_customer_prev(db, small_limits, history_limits, prev_rows):
     log = db.execute("SELECT TOP 1 status, excluded_rule_rows FROM ops.feature_build "
                      "WHERE feature_set = 'previous_application' ORDER BY feature_build_id DESC").fetchone()
     assert tuple(log) == ("SUCCESS", 1)
+
+
+# --- repayment behaviour (sql/031) ---
+# installments: sk_id_prev, sk_id_curr, version, number, days_instalment, days_entry_payment, amt_instalment, amt_payment
+INST = [
+    (31, 1, 1, 1, -100, -105, 1000, 1000),      # on time, paid in full
+    (31, 1, 1, 2, -70, -80, 1000, 600),         # split payment: 600 early ...
+    (31, 1, 1, 2, -70, -60, 1000, 400),         # ... 400 ten days late → late, not underpaid (D-044)
+    (31, 1, 1, 3, -40, -40, 1000, 900),         # underpaid
+    (31, 1, 1, 4, -10, None, 1000, None),       # not paid yet
+    (32, 2, 1, 1, -30, -30, 500, 500),
+    (99, 999999, 1, 1, -5, -1, 10, 10),         # not an applicant
+]
+# pos: sk_id_prev, sk_id_curr, months_balance, sk_dpd
+POS = [(41, 1, -1, 0), (41, 1, -2, 12), (42, 1, -1, 0), (43, 2, -3, 0)]
+# card: sk_id_prev, sk_id_curr, months_balance, amt_balance, amt_credit_limit_actual, sk_dpd
+CARD = [(51, 1, -1, 4500, 9000, 0), (51, 1, -2, -100, 9000, 3), (51, 1, -3, 700, 0, 0)]
+
+
+@pytest.fixture
+def payment_rows():
+    with connect(database=settings()["database"]["raw_database"]) as c:
+        cur = c.cursor()
+        cur.execute("TRUNCATE TABLE clean.installments_payments; TRUNCATE TABLE clean.pos_cash_balance; "
+                    "TRUNCATE TABLE clean.credit_card_balance; TRUNCATE TABLE clean.previous_application;")
+        cur.executemany("INSERT INTO clean.installments_payments (sk_id_prev, sk_id_curr, num_instalment_version, "
+                        "num_instalment_number, days_instalment, days_entry_payment, amt_instalment, amt_payment) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", INST)
+        cur.executemany("INSERT INTO clean.pos_cash_balance (sk_id_prev, sk_id_curr, months_balance, sk_dpd) "
+                        "VALUES (?, ?, ?, ?)", POS)
+        cur.executemany("INSERT INTO clean.credit_card_balance (sk_id_prev, sk_id_curr, months_balance, amt_balance, "
+                        "amt_credit_limit_actual, sk_dpd) VALUES (?, ?, ?, ?, ?, ?)", CARD)
+        cur.execute("INSERT INTO clean.previous_application (sk_id_prev, sk_id_curr) VALUES (31, 1), (41, 1), (51, 1)")
+    yield
+    with connect(database=settings()["database"]["raw_database"]) as c:
+        c.cursor().execute("TRUNCATE TABLE clean.installments_payments; TRUNCATE TABLE clean.pos_cash_balance; "
+                           "TRUNCATE TABLE clean.credit_card_balance; TRUNCATE TABLE clean.previous_application;")
+
+
+def test_build_payment_features(db, small_limits, history_limits, payment_rows):
+    assert process_file(_inbox_file(small_limits, _history_df(), "applications_history.csv")).status == "SUCCESS"
+
+    r = build("installments", triggered_by="pytest")
+    assert r.status == "SUCCESS", r.error
+    # 5 instalments of applicants from 6 payment rows; orphans: prev 32 and 99 have no parent (2 rows)
+    assert r.counts == {"rows_customers": 1200, "rows_with_history": 2, "source_rows_used": 5,
+                        "child_rows_used": 6, "excluded_future_rows": 0, "orphan_child_rows": 2}
+    rows = {x[0]: tuple(x[1:]) for x in db.execute(
+        "SELECT sk_id_curr, has_installments, inst_count, inst_paid_count, inst_late_count, inst_underpaid_count, "
+        "inst_max_days_late FROM analytics.fact_customer_installments WHERE sk_id_curr IN (1, 2, 3)")}
+    assert rows[1] == (True, 4, 3, 1, 1, 10)
+    assert rows[2] == (True, 1, 1, 0, 0, 0)
+    assert rows[3] == (False,) + (None,) * 5
+
+    r = build("pos")
+    assert r.status == "SUCCESS", r.error
+    assert (r.counts["source_rows_used"], r.counts["orphan_child_rows"]) == (4, 2)   # prev 42, 43 have no parent
+    rows = {x[0]: tuple(x[1:]) for x in db.execute(
+        "SELECT sk_id_curr, has_pos, pos_loan_count, pos_months, pos_dpd_months, pos_max_dpd "
+        "FROM analytics.fact_customer_pos WHERE sk_id_curr IN (1, 3)")}
+    assert rows[1] == (True, 2, 3, 1, 12) and rows[3] == (False,) + (None,) * 4
+
+    r = build("credit_card")
+    assert r.status == "SUCCESS", r.error
+    rows = {x[0]: tuple(x[1:]) for x in db.execute(
+        "SELECT sk_id_curr, has_credit_card, cc_card_count, cc_months, cc_dpd_months, cc_max_dpd, cc_balance_sum, "
+        "cc_limit_sum FROM analytics.fact_customer_card WHERE sk_id_curr IN (1, 2)")}
+    # negative balance counts as 0; the month without a limit is left out of utilisation
+    assert rows[1] == (True, 1, 3, 1, 3, 4500, 18000)
+    assert rows[2] == (False,) + (None,) * 6
