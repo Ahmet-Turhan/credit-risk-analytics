@@ -35,7 +35,7 @@ table 'Ratio Threshold'
 
 	column 'Threshold Lift'
 		dataType: double
-		formatString: 0.0000
+		formatString: 0.00
 		lineageTag: 1742a86d-9521-5f03-9bc2-1f0695f2de0b
 		summarizeBy: none
 		sourceColumn: threshold_lift
@@ -44,7 +44,7 @@ table 'Ratio Threshold'
 
 	column 'Max Lift'
 		dataType: double
-		formatString: 0.0000
+		formatString: 0.00
 		lineageTag: 17b87aba-5d3c-5cc3-bfd0-b64b87e5483f
 		summarizeBy: none
 		sourceColumn: max_lift

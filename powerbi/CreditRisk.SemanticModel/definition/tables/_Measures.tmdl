@@ -173,12 +173,12 @@ table _Measures
 		displayFolder: DQ
 		lineageTag: 81b59426-f77c-5987-bf70-030029db7fd2
 
-	measure 'Rows Loaded' = SUM('ETL Run Log'[Rows Clean])
+	measure 'Rows Loaded' = CALCULATE(SUM('ETL Run Log'[Rows Clean]), 'ETL Run Log'[Is Current] = "Yes")
 		formatString: #,0
 		displayFolder: DQ
 		lineageTag: 991c41be-e1cd-5dc0-ad14-12186af622c4
 
-	measure 'Rows Quarantined' = SUM('ETL Run Log'[Rows Quarantined])
+	measure 'Rows Quarantined' = CALCULATE(SUM('ETL Run Log'[Rows Quarantined]), 'ETL Run Log'[Is Current] = "Yes")
 		formatString: #,0
 		displayFolder: DQ
 		lineageTag: 6d666428-6f8e-5980-b19c-8e7dfab8e6fe

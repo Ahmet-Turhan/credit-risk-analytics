@@ -79,6 +79,20 @@
                       "Entity": "ETL Run Log"
                     }
                   },
+                  "Property": "Load Status"
+                }
+              },
+              "queryRef": "ETL Run Log.Load Status",
+              "nativeQueryRef": "Load Status"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ETL Run Log"
+                    }
+                  },
                   "Property": "Failed Step"
                 }
               },

@@ -121,8 +121,9 @@ MEASURES = [
         ("WI Share of Defaults Avoided", "[WI Share of Defaults Avoided]", "0.00%"),
     ]]],
     ("Failed Runs", "CALCULATE([Runs], 'ETL Run Log'[Status] = \"FAILED\") + 0", FMT_INT, "DQ"),
-    ("Rows Loaded", "SUM('ETL Run Log'[Rows Clean])", FMT_INT, "DQ"),
-    ("Rows Quarantined", "SUM('ETL Run Log'[Rows Quarantined])", FMT_INT, "DQ"),
+    # Sadece hâlâ geçerli yüklemeler (geri alınanlar hariç, 022)
+    ("Rows Loaded", "CALCULATE(SUM('ETL Run Log'[Rows Clean]), 'ETL Run Log'[Is Current] = \"Yes\")", FMT_INT, "DQ"),
+    ("Rows Quarantined", "CALCULATE(SUM('ETL Run Log'[Rows Quarantined]), 'ETL Run Log'[Is Current] = \"Yes\")", FMT_INT, "DQ"),
     ("Last Load", "\"Last load: \" & FORMAT(CALCULATE(MAX('ETL Run Log'[Finished At]), 'ETL Run Log'[Status] IN {\"SUCCESS\", \"WARNING\"}), \"yyyy-mm-dd hh:nn\")", None, "DQ"),
 ]
 
@@ -193,8 +194,12 @@ def write_model(cols: dict) -> None:
                 L.append("\t\tformatString: yyyy-mm-dd")
             elif typ == "dateTime":
                 L.append("\t\tformatString: yyyy-mm-dd hh:nn")
-            elif typ == "double" and ("rate" in c or c in ("value", "ref_value_6m")):
+            elif typ == "double" and ("rate" in c or "share" in c or c in ("value", "ref_value_6m")):
                 L.append(f"\t\tformatString: {FMT_PCT}")
+            elif typ == "double" and "lift" in c:
+                L.append(f"\t\tformatString: {FMT_DEC}")
+            elif typ == "double" and c == "z_score":
+                L.append("\t\tformatString: 0.0")
             elif typ == "double":
                 L.append("\t\tformatString: 0.0000")
             elif typ in ("int64", "decimal") and not c.endswith(("_key", "_id", "_band", "_no", "year", "month", "quarter")):
@@ -416,8 +421,8 @@ def build_pages() -> list[Page]:
 
     p1 = Page("Executive Overview", src)
     p1.cards(["Total Applications", "Default Rate", "Defaults", "Total Credit"])
-    p1.trend((20, 204, 760, 250), "Default Rate", "Period Avg Default Rate", "Default rate by month")
-    p1.visual("tableEx", (800, 204, 460, 250),
+    p1.trend((20, 204, 680, 250), "Default Rate", "Period Avg Default Rate", "Default rate by month")
+    p1.visual("tableEx", (720, 204, 540, 250),
               {"Values": [col("Anomaly Flags", c) for c in ("year_month", "metric", "value", "ref_value_6m", "z_score")]},
               title="Flagged months (|z| > 3 vs previous 6 months)")
     p1.visual("tableEx", (20, 470, 1240, 236),
@@ -451,19 +456,19 @@ def build_pages() -> list[Page]:
 
     p4 = Page("Cash vs Revolving", "Product mix and risk by contract type · " + src)
     p4.cards(["Revolving Share", "Default Rate Cash", "Default Rate Revolving", "High Credit to Goods Share"])
-    p4.trend((20, 204, 610, 290), "Default Rate", None, "Default rate by month and contract type",
+    p4.trend((20, 204, 610, 250), "Default Rate", None, "Default rate by month and contract type",
              series=("Contract Type", "contract_type"))
-    p4.visual("columnChart", (650, 204, 610, 290),
+    p4.visual("columnChart", (650, 204, 610, 250),
               {"Category": [col("Date", "year_month")], "Y": [meas("Total Applications")],
                "Series": [col("Contract Type", "contract_type")]}, title="Applications by month and contract type",
               objects={"valueAxis": [{"properties": {"labelDisplayUnits": lit(1)}}]})
-    p4.trend((20, 510, 1240, 196), "Revolving Share", "Period Avg Revolving Share", "Revolving share by month")
+    p4.trend((20, 470, 1240, 236), "Revolving Share", "Period Avg Revolving Share", "Revolving share by month")
 
     p5 = Page("Pipeline & Data Quality", "ops.etl_run_log · ops.dq_check_result · ops.quarantine_application",
               slicer=False)
     p5.cards(["Runs", "Failed Runs", "Rows Loaded", "Rows Quarantined"])
     p5.visual("tableEx", (20, 204, 1240, 256),
-              {"Values": [col("ETL Run Log", c) for c in ("run_id", "file_name", "period", "status", "failed_step",
+              {"Values": [col("ETL Run Log", c) for c in ("run_id", "file_name", "period", "status", "load_status", "failed_step",
                                                          "rows_in_file", "rows_clean", "rows_quarantined",
                                                          "default_rate_loaded", "started_at", "duration_sec")]},
               title="Pipeline runs", sort=(col("ETL Run Log", "run_id"), "Descending"))

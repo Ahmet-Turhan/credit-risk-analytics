@@ -1,12 +1,12 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "09447fc4c557814644ee",
+  "name": "27795ebf33ced5021d95",
   "position": {
     "x": 20,
     "y": 204,
     "z": 8000,
-    "width": 610,
-    "height": 290,
+    "width": 680,
+    "height": 250,
     "tabOrder": 8000
   },
   "visual": {
@@ -46,24 +46,20 @@
               },
               "queryRef": "_Measures.Default Rate",
               "nativeQueryRef": "Default Rate"
-            }
-          ]
-        },
-        "Series": {
-          "projections": [
+            },
             {
               "field": {
-                "Column": {
+                "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Contract Type"
+                      "Entity": "_Measures"
                     }
                   },
-                  "Property": "Contract Type"
+                  "Property": "Period Avg Default Rate"
                 }
               },
-              "queryRef": "Contract Type.Contract Type",
-              "nativeQueryRef": "Contract Type"
+              "queryRef": "_Measures.Period Avg Default Rate",
+              "nativeQueryRef": "Period Avg Default Rate"
             }
           ]
         }
@@ -101,6 +97,27 @@
               }
             }
           }
+        },
+        {
+          "properties": {
+            "lineStyle": {
+              "expr": {
+                "Literal": {
+                  "Value": "'dashed'"
+                }
+              }
+            },
+            "showMarker": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Measures.Period Avg Default Rate"
+          }
         }
       ],
       "legend": [
@@ -122,6 +139,26 @@
             }
           }
         }
+      ],
+      "dataPoint": [
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#B8C2D0'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Measures.Period Avg Default Rate"
+          }
+        }
       ]
     },
     "visualContainerObjects": {
@@ -138,7 +175,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Default rate by month and contract type'"
+                  "Value": "'Default rate by month'"
                 }
               }
             }

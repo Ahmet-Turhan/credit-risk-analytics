@@ -57,7 +57,7 @@ table 'Segment Risk'
 
 	column Lift
 		dataType: double
-		formatString: 0.0000
+		formatString: 0.00
 		lineageTag: 6d7425c6-0f14-55cb-b537-98bf09d3f81d
 		summarizeBy: none
 		sourceColumn: lift

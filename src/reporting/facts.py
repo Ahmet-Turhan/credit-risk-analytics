@@ -152,7 +152,9 @@ class Collector:
         self.table("etl_status", "ai.vw_etl_status", "SELECT * FROM ai.vw_etl_status ORDER BY run_id DESC")
         self.table("dq_summary", "ai.vw_dq_summary", "SELECT * FROM ai.vw_dq_summary ORDER BY run_id DESC, check_name")
         sql = ("SELECT COUNT(*) AS runs, SUM(IIF(status = 'FAILED', 1, 0)) AS failed_runs, "
-               "SUM(IIF(status = 'WARNING', 1, 0)) AS warning_runs, SUM(rows_quarantined) AS rows_quarantined "
+               "SUM(IIF(status = 'WARNING', 1, 0)) AS warning_runs, SUM(rows_quarantined) AS rows_quarantined, "
+               "SUM(IIF(load_status = 'ROLLED_BACK', 1, 0)) AS rolled_back_runs, "
+               "SUM(IIF(is_current = 'Yes', rows_clean, 0)) AS rows_loaded "
                "FROM ai.vw_etl_status")
         cols, rows = self.query(sql)
         for c, v in zip(cols, rows[0]):

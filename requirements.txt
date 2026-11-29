@@ -8,3 +8,4 @@ docx2pdf==0.1.8
 keyring==25.7.0
 pytest==9.2.0
 numpy==2.5.5
+pymupdf==1.28.2

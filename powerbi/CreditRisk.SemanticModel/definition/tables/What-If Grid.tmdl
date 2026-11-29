@@ -103,7 +103,7 @@ table 'What-If Grid'
 
 	column 'Share Of Defaults Avoided'
 		dataType: double
-		formatString: 0.0000
+		formatString: 0.00%
 		lineageTag: 50514bbc-d2bd-511a-aa18-a60c1143fe11
 		summarizeBy: none
 		sourceColumn: share_of_defaults_avoided

@@ -5,7 +5,7 @@
   "summary": [
    "Weekly automated summary. Across {kpi.months} months ({kpi.first_month} to {kpi.last_month}) the portfolio received {kpi.applications} applications with a default rate of {kpi.default_rate}.",
    "Latest month {kpi.last_month}: {lastm.applications} applications, default rate {lastm.default_rate}, revolving share {lastm.revolving_share}.",
-   "Data pipeline: {pipeline.runs} runs, {pipeline.failed_runs} failed, {pipeline.warning_runs} with warnings, {pipeline.rows_quarantined} quarantined rows, {pipeline.dq_failed} failed data quality checks.",
+   "Data pipeline: {pipeline.runs} runs, {pipeline.failed_runs} failed, {pipeline.warning_runs} with warnings, {pipeline.rolled_back_runs} rolled back, {pipeline.rows_loaded} rows currently loaded, {pipeline.rows_quarantined} quarantined rows, {pipeline.dq_failed} failed data quality checks.",
    "This is a fixed-template report: it restates the current figures and does not interpret new movements. Interpretation is in the monthly review."
   ],
   "kpi": [

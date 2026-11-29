@@ -154,6 +154,22 @@ table 'ETL Run Log'
 
 		annotation SummarizationSetBy = Automatic
 
+	column 'Load Status'
+		dataType: string
+		lineageTag: 1fd2a5b7-5238-59bb-8de5-39306fb9bf1d
+		summarizeBy: none
+		sourceColumn: load_status
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Is Current'
+		dataType: string
+		lineageTag: 0b4b3549-4e67-5601-aa96-bb044cabd74b
+		summarizeBy: none
+		sourceColumn: is_current
+
+		annotation SummarizationSetBy = Automatic
+
 	partition 'ETL Run Log' = m
 		mode: import
 		source =

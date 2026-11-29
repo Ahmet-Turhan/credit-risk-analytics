@@ -46,7 +46,7 @@ table 'Top Segments'
 
 	column Lift
 		dataType: double
-		formatString: 0.0000
+		formatString: 0.00
 		lineageTag: f65085b0-d19b-55e6-a5cb-f71b3824a076
 		summarizeBy: none
 		sourceColumn: lift

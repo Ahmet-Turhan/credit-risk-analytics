@@ -177,6 +177,8 @@ One row per pipeline run (Pipeline & Data Quality page).
 | `error_message` | Error / warning text |
 | `triggered_by` | manual / scheduler / pytest |
 | `pipeline_version` | Code version from settings |
+| `load_status` | Current state of the load in `ops.load_file`: SUCCESS / ROLLED_BACK / FAILED (empty if no load) |
+| `is_current` | Yes = the load's rows are still in the fact table (rolled-back loads = No; 022) |
 
 ### analytics.vw_pbi_dq_check_result
 | Column | Description |
