@@ -44,7 +44,7 @@ SELECT dimension, segment, sort_order, applications, defaults, default_rate, lif
 FROM analytics.vw_pbi_segment_risk;
 GO
 
-/* Segment × month: for anomaly root-cause analysis. ≈1,700 rows → filter by year_month / dimension (the query tool caps at 200 rows). */
+/* Segment × month: for anomaly root-cause analysis. ≈570 rows → filter by year_month / dimension (the query tool caps at 200 rows). */
 CREATE OR ALTER VIEW ai.vw_segment_monthly AS
 WITH s AS (
     SELECT d.year_month, x.dimension, x.segment, f.is_default
