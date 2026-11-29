@@ -1,7 +1,7 @@
--- 002: Katman şemaları (D-005, D-021). Tekrar çalıştırılabilir.
+-- 002: Layer schemas (D-005, D-021). Re-runnable.
 USE [$(DbName)];
 GO
--- CREATE SCHEMA batch'teki tek komut olmalı → dinamik SQL
+-- CREATE SCHEMA must be the only statement in its batch → dynamic SQL
 IF SCHEMA_ID(N'raw')       IS NULL EXEC (N'CREATE SCHEMA [raw]');
 IF SCHEMA_ID(N'clean')     IS NULL EXEC (N'CREATE SCHEMA [clean]');
 IF SCHEMA_ID(N'analytics') IS NULL EXEC (N'CREATE SCHEMA [analytics]');

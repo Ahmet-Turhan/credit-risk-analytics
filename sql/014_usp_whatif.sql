@@ -1,9 +1,9 @@
--- 014: Politika senaryosu (What-If). "Bu oranın üstündekileri reddetseydik ne olurdu?"
--- Hesap TEK yerde: ai.fn_whatif_policy (satır içi tablo fonksiyonu). Yordam (Claude) ve Power BI senaryo tablosu
--- (analytics.vw_pbi_whatif_grid) aynı fonksiyonu kullanır (D-006). Claude yalnızca yorumlar.
--- Kural: sınır verilmişse oran > sınır olan başvuru reddedilir. Oranı boş olan başvuru (ör. döner kredide mal fiyatı yok)
--- o kural için reddedilmez (kural uygulanamaz) – çıktıda ayrıca sayılır.
--- Örnek: EXEC ai.usp_whatif_policy @max_credit_to_goods = 1.25;
+-- 014: Policy scenario (What-If). "What if we had rejected applications above this ratio?"
+-- The calculation lives in ONE place: ai.fn_whatif_policy (inline table-valued function). The procedure (Claude) and the Power BI scenario table
+-- (analytics.vw_pbi_whatif_grid) use the same function (D-006). Claude only interprets.
+-- Rule: if a limit is given, applications with ratio > limit are rejected. Applications with an empty ratio (e.g. revolving loans have no goods price)
+-- are not rejected by that rule (rule not applicable) – counted separately in the output.
+-- Example: EXEC ai.usp_whatif_policy @max_credit_to_goods = 1.25;
 USE [$(DbName)];
 GO
 CREATE OR ALTER FUNCTION ai.fn_whatif_policy (
@@ -57,7 +57,7 @@ CREATE OR ALTER PROCEDURE ai.usp_whatif_policy
     @max_credit_to_income  DECIMAL(10,4) = NULL,
     @max_annuity_to_income DECIMAL(10,4) = NULL,
     @max_credit_to_goods   DECIMAL(10,4) = NULL,
-    @from_month            CHAR(7)       = NULL,   -- 'YYYY-MM'; boşsa tüm veri
+    @from_month            CHAR(7)       = NULL,   -- 'YYYY-MM'; all data if empty
     @to_month              CHAR(7)       = NULL
 AS
 BEGIN
@@ -72,7 +72,7 @@ BEGIN
 END;
 GO
 
-/* Power BI What-If sayfası: kredi/mal fiyatı sınırı 1,00 … 1,50 (0,05 adım) için senaryo tablosu (11 satır) */
+/* Power BI What-If page: scenario table for credit/goods price limits 1.00 … 1.50 (step 0.05) (11 rows) */
 CREATE OR ALTER VIEW analytics.vw_pbi_whatif_grid AS
 SELECT g.max_credit_to_goods, FORMAT(g.max_credit_to_goods, '0.00', 'en-US') AS limit_label, w.*
 FROM (VALUES (CAST(1.00 AS DECIMAL(10,4))), (1.05), (1.10), (1.15), (1.20), (1.25),

@@ -1,12 +1,12 @@
--- 019: Hesaplı içgörü view'ları (tek doğruluk kaynağı: SQL). Power BI ve Faz 6'daki ai.* view'ları bunları okur.
--- Tüm oranlar toplamlardan (SUM/COUNT); oran ortalaması yok. Tekrar çalıştırılabilir.
+-- 019: Calculated insight views (single source of truth: SQL). Read by Power BI and the ai.* views.
+-- All rates from sums (SUM/COUNT); never an average of rates. Re-runnable.
 USE [$(DbName)];
 GO
 
-/* Anomali view'ları (vw_pbi_anomaly_monthly, vw_pbi_anomaly_flags) 021'e taşındı (D-029). */
+/* The anomaly views (vw_pbi_anomaly_monthly, vw_pbi_anomaly_flags) moved to 021 (D-029). */
 
-/* ---------- Segment riski: tüm yüklü veri, boyut × segment ----------
-   Cinsiyet ve aile durumu YOK (D-019: öneride kullanılmaz). Küçük örneklem = < 1.000 başvuru. */
+/* ---------- Segment risk: all loaded data, dimension × segment ----------
+   NO gender or family status (D-019: not used in recommendations). Small sample = < 1,000 applications. */
 CREATE OR ALTER VIEW analytics.vw_pbi_segment_risk AS
 WITH s AS (
     SELECT 'Contract type' AS dimension, d.contract_type AS segment, 0 AS sort_order, f.is_default
@@ -48,18 +48,18 @@ WITH s AS (
 SELECT g.dimension, g.segment, g.sort_order, g.applications, g.defaults,
        CAST(CAST(g.defaults AS FLOAT) / g.applications AS DECIMAL(9,6))           AS default_rate,
        CAST(CAST(g.defaults AS FLOAT) / g.applications / o.p AS DECIMAL(9,4))    AS lift,
-       CAST(IIF(g.applications < 1000, 'Yes', 'No') AS VARCHAR(3))                AS is_small_sample,   -- metin: raporda dil ayarından bağımsız
-       -- Yeterli örneklemli segmentler arasında risk sırası (1 = en riskli; Unknown hariç)
+       CAST(IIF(g.applications < 1000, 'Yes', 'No') AS VARCHAR(3))                AS is_small_sample,   -- text: independent of the report's locale
+       -- Risk rank among segments with enough samples (1 = riskiest; Unknown excluded)
        CASE WHEN g.applications >= 1000 AND g.segment <> 'Unknown'
             THEN RANK() OVER (PARTITION BY IIF(g.applications >= 1000 AND g.segment <> 'Unknown', 1, 0)
                               ORDER BY CAST(g.defaults AS FLOAT) / g.applications DESC) END AS risk_rank,
-       -- Tablo sırası: önce yeterli örneklem (lift azalan), küçük örneklemler en sonda (D-007: gizlenmez, işaretlenir)
+       -- Table order: sufficient samples first (lift descending), small samples last (D-007: flagged, not hidden)
        ROW_NUMBER() OVER (ORDER BY IIF(g.applications < 1000, 1, 0),
                                    CAST(g.defaults AS FLOAT) / g.applications DESC, g.dimension, g.segment) AS display_rank
 FROM g CROSS JOIN o;
 GO
 
-/* ---------- Eşik: lift ≥ 1,25'in ilk aşıldığı sabit bant (D-007), oran başına bir satır ---------- */
+/* ---------- Threshold: first fixed band where lift ≥ 1.25 (D-007), one row per ratio ---------- */
 CREATE OR ALTER VIEW analytics.vw_pbi_ratio_threshold AS
 WITH r AS (
     SELECT dimension AS ratio, segment AS band_label, sort_order AS band_no, applications, default_rate, lift

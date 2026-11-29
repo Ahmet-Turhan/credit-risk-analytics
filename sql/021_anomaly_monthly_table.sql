@@ -1,7 +1,7 @@
--- 021: Anomali hesabı tabloya taşındı (D-029). Referans = o metrikte İŞARETLENMEMİŞ önceki 6 ay (birleşik oran).
--- Neden: anomali ayı sonraki ayların referansına girince normal aylar da alarm veriyordu ("yankı").
--- Aylar sırayla hesaplanmak zorunda (bir ayın referansı önceki ayların işaretine bağlı) → view değil yordam + tablo.
--- Pipeline her yüklemede analytics.usp_build_anomaly_monthly çağırır. 010 (DQ) z-skorunu buradan okur. Tekrar çalıştırılabilir.
+-- 021: The anomaly calculation moved to a table (D-029). Reference = previous 6 months NOT flagged for that metric (pooled rate).
+-- Why: once an anomaly month entered the reference of later months, normal months raised alarms too ("echo").
+-- Months must be computed in order (a month's reference depends on earlier months' flags) → procedure + table, not a view.
+-- The pipeline calls analytics.usp_build_anomaly_monthly on every load. 010 (DQ) reads the z-score from here. Re-runnable.
 USE [$(DbName)];
 GO
 IF OBJECT_ID(N'analytics.anomaly_monthly', N'U') IS NULL
@@ -12,8 +12,8 @@ CREATE TABLE analytics.anomaly_monthly (
     applications  INT          NOT NULL,
     events        INT          NOT NULL,
     value         DECIMAL(9,6) NOT NULL,
-    ref_value_6m  DECIMAL(9,6) NULL,       -- işaretlenmemiş önceki 6 ayın birleşik oranı
-    ref_months    VARCHAR(60)  NULL,       -- referansa giren aylar (izlenebilirlik)
+    ref_value_6m  DECIMAL(9,6) NULL,       -- pooled rate of the previous 6 unflagged months
+    ref_months    VARCHAR(60)  NULL,       -- months included in the reference (traceability)
     z_score       DECIMAL(9,2) NULL,
     is_anomaly    BIT          NOT NULL,
     computed_at   DATETIME2(0) NOT NULL CONSTRAINT df_anomaly_monthly_computed_at DEFAULT SYSDATETIME(),
@@ -28,7 +28,7 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    -- Aylık sayımlar (oranlar toplamlardan)
+    -- Monthly counts (rates from sums)
     DECLARE @m TABLE (metric VARCHAR(40), month_start DATE, year_month CHAR(7), n INT, k INT,
                       PRIMARY KEY (metric, month_start));
     WITH m AS (
@@ -48,7 +48,7 @@ BEGIN
 
     DELETE FROM analytics.anomaly_monthly;
 
-    -- Ay ay, sırayla: referans = bu metrikte işaretlenmemiş son 6 ay
+    -- Month by month, in order: reference = last 6 months not flagged for this metric
     DECLARE @metric VARCHAR(40), @ms DATE, @ym CHAR(7), @n INT, @k INT,
             @ref_n INT, @ref_k INT, @ref_cnt INT, @ref_list VARCHAR(60), @p FLOAT, @p_ref FLOAT, @z FLOAT;
     DECLARE c CURSOR LOCAL FAST_FORWARD FOR SELECT metric, month_start, year_month, n, k FROM @m ORDER BY metric, month_start;
@@ -79,13 +79,13 @@ BEGIN
 END;
 GO
 
--- Power BI view'ı artık tablodan okur (sütunlar aynı → Power BI modeli değişmez)
+-- The Power BI view now reads from the table (same columns → the Power BI model is unchanged)
 CREATE OR ALTER VIEW analytics.vw_pbi_anomaly_monthly AS
 SELECT month_start, year_month, metric, applications, events, value, ref_value_6m, z_score, is_anomaly
 FROM analytics.anomaly_monthly;
 GO
 
-/* Sadece işaretli aylar (Executive Overview listesi) */
+/* Flagged months only (Executive Overview list) */
 CREATE OR ALTER VIEW analytics.vw_pbi_anomaly_flags AS
 SELECT year_month, metric, value, ref_value_6m, z_score
 FROM analytics.anomaly_monthly

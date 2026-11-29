@@ -1,5 +1,5 @@
--- 020: Veri düzeltmesi (D-017: rapora düşen sistem mesajları İngilizce). Eski Türkçe DQ/karantina metinleri çevrilir.
--- Kod tarafı: 008 (üretici), 009, 010, 011 ve src/pipeline mesajları İngilizceye çevrildi. Tekrar çalıştırılabilir.
+-- 020: Data fix (D-017: system messages that reach reports are in English). Translates old Turkish DQ/quarantine texts.
+-- Code side: messages in 008 (generator), 009, 010, 011 and src/pipeline were translated to English. Re-runnable.
 USE [$(DbName)];
 GO
 SET XACT_ABORT ON;

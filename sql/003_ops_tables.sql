@@ -1,18 +1,18 @@
--- 003: İzleme (ops) tabloları. Tekrar çalıştırılabilir.
+-- 003: Monitoring (ops) tables. Re-runnable.
 USE [$(DbName)];
 GO
 
--- Script sürümleri: tools/run_sql.ps1 yazar
+-- Script versions: written by tools/run_sql.ps1
 IF OBJECT_ID(N'ops.schema_version', N'U') IS NULL
 CREATE TABLE ops.schema_version (
     script_name VARCHAR(100) NOT NULL CONSTRAINT pk_schema_version PRIMARY KEY,
-    checksum    CHAR(64)     NOT NULL,                       -- SHA-256 (dosya içeriği)
+    checksum    CHAR(64)     NOT NULL,                       -- SHA-256 (file content)
     applied_at  DATETIME2(0) NOT NULL CONSTRAINT df_schema_version_applied_at DEFAULT SYSDATETIME(),
     applied_by  SYSNAME      NOT NULL CONSTRAINT df_schema_version_applied_by DEFAULT SUSER_SNAME()
 );
 GO
 
--- Her yüklenen dosya = 1 satır (load_id tüm katmanlarda iz sürer)
+-- One row per loaded file (load_id is traced through every layer)
 IF OBJECT_ID(N'ops.load_file', N'U') IS NULL
 CREATE TABLE ops.load_file (
     load_id      INT IDENTITY(1,1) NOT NULL CONSTRAINT pk_load_file PRIMARY KEY,
@@ -27,19 +27,19 @@ CREATE TABLE ops.load_file (
     CONSTRAINT ck_load_file_period CHECK (period_end IS NULL OR period_end >= period_start)
 );
 GO
--- Aynı içerik (hash) yalnızca bir kez başarılı yüklenebilir (D-011)
+-- The same content (hash) can be loaded successfully only once (D-011)
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'ux_load_file_hash_success')
 CREATE UNIQUE INDEX ux_load_file_hash_success ON ops.load_file (file_hash) WHERE status = 'SUCCESS';
 GO
 
--- Pipeline çalıştırma kaydı (reddedilen dosyada load_id boş kalır)
+-- Pipeline run log (load_id stays empty for a rejected file)
 IF OBJECT_ID(N'ops.etl_run_log', N'U') IS NULL
 CREATE TABLE ops.etl_run_log (
     run_id              INT IDENTITY(1,1) NOT NULL CONSTRAINT pk_etl_run_log PRIMARY KEY,
     load_id             INT           NULL CONSTRAINT fk_etl_run_log_load REFERENCES ops.load_file (load_id),
     file_name           VARCHAR(260)  NOT NULL,
     file_hash           CHAR(64)      NULL,
-    period              CHAR(7)       NULL,          -- 'YYYY-MM' veya 'history'
+    period              CHAR(7)       NULL,          -- 'YYYY-MM' or 'history'
     started_at          DATETIME2(0)  NOT NULL CONSTRAINT df_etl_run_log_started_at DEFAULT SYSDATETIME(),
     finished_at         DATETIME2(0)  NULL,
     status              VARCHAR(10)   NOT NULL CONSTRAINT df_etl_run_log_status DEFAULT 'RUNNING',
@@ -60,7 +60,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'ix_etl_run_log_load_id')
 CREATE INDEX ix_etl_run_log_load_id ON ops.etl_run_log (load_id);
 GO
 
--- Reddedilen satırlar (satır, ham hali ve sebebiyle saklanır)
+-- Rejected rows (stored with the raw row and the reason)
 IF OBJECT_ID(N'ops.quarantine_application', N'U') IS NULL
 CREATE TABLE ops.quarantine_application (
     quarantine_id     BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT pk_quarantine_application PRIMARY KEY,
@@ -77,7 +77,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'ix_quarantine_applicatio
 CREATE INDEX ix_quarantine_application_load_id ON ops.quarantine_application (load_id);
 GO
 
--- Veri kalitesi kontrol sonuçları
+-- Data quality check results
 IF OBJECT_ID(N'ops.dq_check_result', N'U') IS NULL
 CREATE TABLE ops.dq_check_result (
     check_id     INT IDENTITY(1,1) NOT NULL CONSTRAINT pk_dq_check_result PRIMARY KEY,

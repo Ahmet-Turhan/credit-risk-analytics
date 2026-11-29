@@ -1,7 +1,7 @@
--- 008: raw → clean dönüşümü + satır kuralları + karantina (PLAN 7.3 adım 5).
--- BU DOSYA ÜRETİLİR: tools/gen_clean_proc.py (kaynak: config/schema_application.json). Elle düzenlemeyin.
--- Kullanım: EXEC clean.usp_load_application @load_id = 1, @outlier_income_limit = 1000000;
--- Transaction'ı çağıran (Python) yönetir; karantina > %5 kararı da orada verilir.
+-- 008: raw → clean conversion + row rules + quarantine (load step 5).
+-- THIS FILE IS GENERATED: tools/gen_clean_proc.py (source: config/schema_application.json). Do not edit by hand.
+-- Usage: EXEC clean.usp_load_application @load_id = 1, @outlier_income_limit = 1000000;
+-- The caller (Python) owns the transaction; the quarantine > 5% decision is also made there.
 USE [$(DbName)];
 GO
 CREATE OR ALTER PROCEDURE clean.usp_load_application
@@ -20,7 +20,7 @@ BEGIN
        OR EXISTS (SELECT 1 FROM ops.quarantine_application WHERE load_id = @load_id)
         THROW 50011, N'This load has already been processed.', 1;
 
-    /* 1) Tip dönüşümü: c = çevrilmiş değerler, e = çevrilemeyen dolu sütunların listesi */
+    /* 1) Type conversion: c = converted values, e = list of non-empty columns that failed to convert */
     SELECT r.raw_row_id, r.source_row_number, r.sk_id_curr AS sk_id_curr_raw,
         TRY_CAST(ROUND(TRY_CAST(NULLIF(r.sk_id_curr, '') AS FLOAT), 0) AS INT) AS sk_id_curr,
         TRY_CAST(TRY_CAST(NULLIF(r.target, '') AS FLOAT) AS TINYINT)          AS target,
@@ -276,7 +276,7 @@ BEGIN
     ) AS err_cols) AS e
     WHERE r.load_id = @load_id;
 
-    /* 2) Satır kuralları: ilk tutan kural sebep olur */
+    /* 2) Row rules: the first matching rule is the reason */
     WITH d AS (
         SELECT reason_code, reason_detail, sk_id_curr, sk_id_curr_raw, target, application_date,
                amt_income_total, amt_credit, days_birth, err_cols,
@@ -301,7 +301,7 @@ BEGIN
         END,
         reason_detail = CASE WHEN err_cols <> '' THEN LEFT(N'Unconvertible: ' + err_cols, 400) END;
 
-    /* 3) Karantina: ham satır JSON olarak saklanır */
+    /* 3) Quarantine: the raw row is stored as JSON */
     INSERT INTO ops.quarantine_application (load_id, source_row_number, sk_id_curr_raw, reason_code, reason_detail, raw_row_json)
     SELECT @load_id, q.source_row_number, LEFT(q.sk_id_curr_raw, 100), q.reason_code, q.reason_detail,
            (SELECT r.* FROM raw.application AS r WHERE r.raw_row_id = q.raw_row_id
@@ -309,7 +309,7 @@ BEGIN
     FROM #conv AS q
     WHERE q.reason_code IS NOT NULL;
 
-    /* 4) Temiz satırlar */
+    /* 4) Clean rows */
     INSERT INTO clean.application (
         sk_id_curr, load_id, application_date, target,
         name_contract_type,
@@ -556,7 +556,7 @@ BEGIN
         c.amt_req_credit_bureau_qrt,
         c.amt_req_credit_bureau_year,
         IIF(c.days_employed IS NULL OR c.days_employed = 365243, 1, 0),   -- 365243 = bilinmiyor/emekli
-        IIF(c.amt_income_total > @outlier_income_limit, 1, 0)             -- uyarı: satır kalır
+        IIF(c.amt_income_total > @outlier_income_limit, 1, 0)             -- warning only: the row is kept
     FROM #conv AS c
     WHERE c.reason_code IS NULL;
 

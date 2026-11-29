@@ -1,13 +1,13 @@
--- 004: Ham katman. CSV'nin birebir kopyası; tüm sütunlar metin, sadece INSERT.
--- Sütun listesi config/schema_application.json ile aynı (Kaggle sırası, küçük harf).
+-- 004: Raw layer. Exact copy of the CSV; all columns are text, INSERT only.
+-- Column list matches config/schema_application.json (Kaggle order, lower case).
 USE [$(DbName)];
 GO
 IF OBJECT_ID(N'raw.application', N'U') IS NULL
 CREATE TABLE raw.application (
     raw_row_id        BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT pk_raw_application PRIMARY KEY,
     load_id           INT          NOT NULL CONSTRAINT fk_raw_application_load REFERENCES ops.load_file (load_id),
-    source_row_number INT          NOT NULL,      -- dosyadaki satır no (başlık hariç, 1'den)
-    application_date  VARCHAR(20)  NULL,          -- simülasyonun eklediği sütun
+    source_row_number INT          NOT NULL,      -- row number in the file (header excluded, from 1)
+    application_date  VARCHAR(20)  NULL,          -- column added by the simulation
     sk_id_curr                    VARCHAR(100) NULL,
     target                        VARCHAR(100) NULL,
     name_contract_type            VARCHAR(100) NULL,
@@ -131,7 +131,7 @@ CREATE TABLE raw.application (
     amt_req_credit_bureau_qrt     VARCHAR(100) NULL,
     amt_req_credit_bureau_year    VARCHAR(100) NULL
 )
-WITH (DATA_COMPRESSION = PAGE);  -- metin ağırlıklı tablo: diskte yer kazancı
+WITH (DATA_COMPRESSION = PAGE);  -- text-heavy table: saves disk space
 GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'ix_raw_application_load_id')
 CREATE INDEX ix_raw_application_load_id ON raw.application (load_id) WITH (DATA_COMPRESSION = PAGE);

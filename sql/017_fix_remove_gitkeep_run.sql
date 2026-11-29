@@ -1,6 +1,6 @@
--- 017: Tek seferlik veri düzeltmesi. inbox/.gitkeep yanlışlıkla işlenmişti (2026-11-28, kod hatası; düzeltildi).
--- Sadece o kaydı siler: veri yüklemesi yok (load_id boş), DQ sonucu yok. Koşullar tutmazsa hiçbir şey silinmez.
--- Tekrar çalıştırılabilir (ikinci seferde 0 satır).
+-- 017: One-off data fix. inbox/.gitkeep had been processed by mistake (2026-11-28, code bug; fixed).
+-- Deletes only that record: no data load (load_id empty), no DQ result. If the conditions do not hold, nothing is deleted.
+-- Re-runnable (0 rows the second time).
 USE [$(DbName)];
 GO
 SET XACT_ABORT ON;

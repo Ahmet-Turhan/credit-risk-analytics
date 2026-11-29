@@ -1,9 +1,9 @@
--- 005: Temiz katman. Tiplenmiş ve doğrulanmış başvurular (clean.usp_load_application doldurur, Faz 3).
--- Tip notları (kaynak profili, 2026-11-28):
---   * ext_source_2'de bilimsel gösterim var (ör. 8.17e-08) → dönüşüm FLOAT üzerinden yapılmalı.
---   * Sayım sütunları "1.0" biçiminde → INT'e doğrudan TRY_CAST başarısız olur, önce FLOAT.
---   * days_registration ondalıklı gelebiliyor → yuvarlanarak INT.
---   * 0–1 arası oranlar DECIMAL(9,6): 6 basamaktan sonrası yuvarlanır (analiz için yeterli).
+-- 005: Clean layer. Typed and validated applications (filled by clean.usp_load_application).
+-- Type notes (source profile, 2026-11-28):
+--   * ext_source_2 contains scientific notation (e.g. 8.17e-08) → convert via FLOAT.
+--   * Count columns look like "1.0" → a direct TRY_CAST to INT fails, go via FLOAT first.
+--   * days_registration may have decimals → rounded to INT.
+--   * 0–1 ratios are DECIMAL(9,6): rounded after 6 digits (enough for analysis).
 USE [$(DbName)];
 GO
 IF OBJECT_ID(N'clean.application', N'U') IS NULL
@@ -132,9 +132,9 @@ CREATE TABLE clean.application (
     amt_req_credit_bureau_mon     SMALLINT NULL,
     amt_req_credit_bureau_qrt     SMALLINT NULL,
     amt_req_credit_bureau_year    SMALLINT NULL,
-    -- Türetilmiş bayraklar
+    -- Derived flags
     is_employment_unknown BIT      NOT NULL CONSTRAINT df_clean_application_emp_unknown DEFAULT 0,  -- days_employed = 365243
-    is_outlier_income     BIT      NOT NULL CONSTRAINT df_clean_application_outlier DEFAULT 0,      -- uyarı, satır kalır
+    is_outlier_income     BIT      NOT NULL CONSTRAINT df_clean_application_outlier DEFAULT 0,      -- warning only, the row is kept
     loaded_at         DATETIME2(0) NOT NULL CONSTRAINT df_clean_application_loaded_at DEFAULT SYSDATETIME()
 );
 GO

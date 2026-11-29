@@ -1,9 +1,9 @@
--- 009: Analitik katman yordamları (PLAN 6.5). Pipeline sırası: refresh_dimensions → build_ratio_bands → build_fact.
--- Tekrar çalıştırılabilir (CREATE OR ALTER); yordamlar da tekrar çağrılabilir (eksik olanı ekler).
+-- 009: Analytics layer procedures. Pipeline order: refresh_dimensions → build_ratio_bands → build_fact.
+-- Re-runnable (CREATE OR ALTER); the procedures can also be called again (they add what is missing).
 USE [$(DbName)];
 GO
 
-/* ===== 1) Yeni kategori değerlerini boyutlara ekler (key 0 = 'Unknown' zaten var) ===== */
+/* ===== 1) Adds new category values to the dimensions (key 0 = 'Unknown' already exists) ===== */
 CREATE OR ALTER PROCEDURE analytics.usp_refresh_dimensions
 AS
 BEGIN
@@ -16,7 +16,7 @@ BEGIN
     SELECT DISTINCT c.name_income_type FROM clean.application c
     WHERE NOT EXISTS (SELECT 1 FROM analytics.dim_income_type d WHERE d.income_type = c.name_income_type);
 
-    INSERT analytics.dim_education (education)          -- sort_order varsayılan 99 (bilinen 5 değer 006'da)
+    INSERT analytics.dim_education (education)          -- sort_order defaults to 99 (the 5 known values are in 006)
     SELECT DISTINCT c.name_education_type FROM clean.application c
     WHERE NOT EXISTS (SELECT 1 FROM analytics.dim_education d WHERE d.education = c.name_education_type);
 
@@ -34,11 +34,11 @@ BEGIN
 END;
 GO
 
-/* ===== 2) Oran bantları – BİR KEZ üretilir, sonra sabit (D-020, D-025) =====
-   credit_to_income, annuity_to_income: geçmiş dönemden 10 eşit dilim (NTILE). Aralık [alt, üst).
-   credit_to_goods: sabit iş bantları, sağdan kapalı (alt, üst]; 4 basamaklı oranda (a, b] = [a+0,0001, b+0,0001).
-   Geçmiş dönemde < @min_rows satır varsa dilim bantları üretilmez (fact'te bant 0 = Unknown):
-   bantlar küçük/eksik veriden değil, tam history dosyasından üretilmeli (pipeline: history_min_rows). */
+/* ===== 2) Ratio bands – built ONCE, then fixed (D-020, D-025) =====
+   credit_to_income, annuity_to_income: 10 equal slices (NTILE) of the history period. Interval [lower, upper).
+   credit_to_goods: fixed business bands, closed on the right (lower, upper]; at 4 decimals (a, b] = [a+0.0001, b+0.0001).
+   If the history period has < @min_rows rows, no slice bands are built (band 0 = Unknown in the fact):
+   bands must come from the full history file, not from small/partial data (pipeline: history_min_rows). */
 CREATE OR ALTER PROCEDURE analytics.usp_build_ratio_bands
     @history_start DATE,
     @history_end   DATE,
@@ -47,7 +47,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    -- Sabit bantlar: credit_to_goods
+    -- Fixed bands: credit_to_goods
     IF NOT EXISTS (SELECT 1 FROM analytics.ref_ratio_band WHERE ratio_name = 'credit_to_goods')
         INSERT analytics.ref_ratio_band (ratio_name, band_no, lower_bound, upper_bound, label) VALUES
             ('credit_to_goods', 0, NULL,   NULL,   'Unknown'),
@@ -57,14 +57,14 @@ BEGIN
             ('credit_to_goods', 4, 1.2001, 1.2501, N'1.20–1.25'),
             ('credit_to_goods', 5, 1.2501, NULL,   N'>1.25');
 
-    -- Dilim bantları: geçmiş dönemden
+    -- Slice bands: from the history period
     DECLARE @ratios TABLE (ratio_name VARCHAR(30));
     INSERT @ratios VALUES ('credit_to_income'), ('annuity_to_income');
 
     IF (SELECT COUNT(*) FROM clean.application WHERE application_date BETWEEN @history_start AND @history_end) < @min_rows
         RETURN;
 
-    WITH v AS (   -- fact ile birebir aynı ifade ve yuvarlama (DECIMAL(10,4))
+    WITH v AS (   -- exactly the same expression and rounding as the fact (DECIMAL(10,4))
         SELECT 'credit_to_income' AS ratio_name, CAST(amt_credit / amt_income_total AS DECIMAL(10,4)) AS x
         FROM clean.application WHERE application_date BETWEEN @history_start AND @history_end
         UNION ALL
@@ -95,7 +95,7 @@ BEGIN
 END;
 GO
 
-/* ===== 3) Bir yüklemenin temiz satırlarını fact'e ekler (zaten olanı atlar) ===== */
+/* ===== 3) Adds a load's clean rows to the fact (skips rows already there) ===== */
 CREATE OR ALTER PROCEDURE analytics.usp_build_fact
     @load_id INT
 AS
@@ -144,7 +144,7 @@ BEGIN
     LEFT JOIN analytics.dim_gender        ge ON ge.gender        = s.code_gender
     OUTER APPLY (SELECT TOP 1 a.age_band_key FROM analytics.dim_age_band a
                  WHERE a.age_band_key > 0 AND s.age >= a.min_age AND (a.max_age IS NULL OR s.age < a.max_age)) ab
-    -- Bant = alt sınırı ≤ değer olan en büyük bant no (değer boşsa 0)
+    -- Band = highest band_no whose lower bound ≤ value (0 if the value is empty)
     OUTER APPLY (SELECT MAX(band_no) AS band_no FROM analytics.ref_ratio_band
                  WHERE ratio_name = 'credit_to_income' AND band_no > 0 AND s.r_cti IS NOT NULL
                    AND (lower_bound IS NULL OR s.r_cti >= lower_bound)) b1
@@ -155,7 +155,7 @@ BEGIN
                  WHERE ratio_name = 'credit_to_goods' AND band_no > 0 AND s.r_ctg IS NOT NULL
                    AND (lower_bound IS NULL OR s.r_ctg >= lower_bound)) b3;
 
-    -- Mutabakat: bu yüklemenin temiz satır sayısı = fact satır sayısı
+    -- Reconciliation: this load's clean row count = fact row count
     DECLARE @c INT = (SELECT COUNT(*) FROM clean.application WHERE load_id = @load_id),
             @f INT = (SELECT COUNT(*) FROM analytics.fact_application WHERE load_id = @load_id);
     IF @c <> @f

@@ -1,9 +1,9 @@
--- 012: Power BI'ın okuduğu view'lar (analytics.vw_pbi_*). Power BI tablolara değil sadece bunlara bağlanır.
--- Sütunlar DATA_DICTIONARY.md'de tanımlı (tests/test_data_dictionary.py kontrol eder). Tekrar çalıştırılabilir.
+-- 012: Views read by Power BI (analytics.vw_pbi_*). Power BI connects only to these, never to tables.
+-- Columns are defined in DATA_DICTIONARY.md (checked by tests/test_data_dictionary.py). Re-runnable.
 USE [$(DbName)];
 GO
 
-/* ---------- Olay tablosu ---------- */
+/* ---------- Fact table ---------- */
 CREATE OR ALTER VIEW analytics.vw_pbi_fact_application AS
 SELECT sk_id_curr, load_id, date_key,
        contract_type_key, income_type_key, education_key, family_status_key, occupation_key, gender_key,
@@ -16,7 +16,7 @@ SELECT sk_id_curr, load_id, date_key,
 FROM analytics.fact_application;
 GO
 
-/* ---------- Boyutlar ---------- */
+/* ---------- Dimensions ---------- */
 CREATE OR ALTER VIEW analytics.vw_pbi_dim_date AS
 SELECT date_key, [date], [year], [quarter], [month], month_name, year_month, month_start
 FROM analytics.dim_date;
@@ -46,7 +46,7 @@ CREATE OR ALTER VIEW analytics.vw_pbi_dim_age_band AS
 SELECT age_band_key, age_band, min_age, max_age, sort_order FROM analytics.dim_age_band;
 GO
 
-/* ---------- Oran bantları: her oran ayrı boyut (fact'te 3 ayrı bant sütunu var) ---------- */
+/* ---------- Ratio bands: one dimension per ratio (the fact has 3 separate band columns) ---------- */
 CREATE OR ALTER VIEW analytics.vw_pbi_band_credit_to_income AS
 SELECT band_no AS credit_to_income_band, label AS credit_to_income_label, lower_bound, upper_bound
 FROM analytics.ref_ratio_band WHERE ratio_name = 'credit_to_income';

@@ -1,12 +1,12 @@
--- 006: Boyut tabloları + sabit oran bantları tablosu. Tekrar çalıştırılabilir.
--- Kural: her boyutta key = 0 → 'Unknown' (fact'te boş anahtar olmaz). İstisna: dim_date (aşağıda).
--- Kategorik boyutların diğer değerleri analytics.usp_refresh_dimensions ile eklenir (Faz 4).
+-- 006: Dimension tables + fixed ratio band table. Re-runnable.
+-- Rule: in every dimension key = 0 → 'Unknown' (no empty keys in the fact). Exception: dim_date (below).
+-- The other values of categorical dimensions are added by analytics.usp_refresh_dimensions.
 USE [$(DbName)];
 GO
 
-/* ---------- Tarih boyutu ----------
-   Unknown satırı YOK: Power BI'da "tarih tablosu" olarak işaretlemek için tarihler boşluksuz ve dolu olmalı.
-   clean.application_date NOT NULL olduğu için fact'te tarihsiz satır olmaz. */
+/* ---------- Date dimension ----------
+   NO Unknown row: to mark it as a "date table" in Power BI, dates must be contiguous and non-empty.
+   clean.application_date is NOT NULL, so the fact has no rows without a date. */
 IF OBJECT_ID(N'analytics.dim_date', N'U') IS NULL
 CREATE TABLE analytics.dim_date (
     date_key    INT         NOT NULL CONSTRAINT pk_dim_date PRIMARY KEY,   -- yyyymmdd
@@ -19,7 +19,7 @@ CREATE TABLE analytics.dim_date (
     month_start DATE        NOT NULL
 );
 GO
--- 2024-01-01 … 2027-12-31 (simülasyon 2024-12 … 2026-11'i kapsar + pay). Eksik günler eklenir.
+-- 2024-01-01 … 2027-12-31 (the simulation covers 2024-12 … 2026-11 + margin). Missing days are added.
 WITH n AS (
     SELECT TOP (DATEDIFF(DAY, '2024-01-01', '2027-12-31') + 1)
            ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) - 1 AS i
@@ -29,13 +29,13 @@ WITH n AS (
 )
 INSERT INTO analytics.dim_date (date_key, [date], [year], [quarter], [month], month_name, year_month, month_start)
 SELECT YEAR(dt) * 10000 + MONTH(dt) * 100 + DAY(dt), dt, YEAR(dt), DATEPART(QUARTER, dt), MONTH(dt),
-       FORMAT(dt, 'MMMM', 'en-US'),                -- sunucu dili Türkçe olabilir → ay adı sabit İngilizce
+       FORMAT(dt, 'MMMM', 'en-US'),                -- the server language may be Turkish → month names fixed in English
        FORMAT(dt, 'yyyy-MM', 'en-US'), DATEFROMPARTS(YEAR(dt), MONTH(dt), 1)
 FROM d
 WHERE NOT EXISTS (SELECT 1 FROM analytics.dim_date x WHERE x.[date] = d.dt);
 GO
 
-/* ---------- Kategorik boyutlar ---------- */
+/* ---------- Categorical dimensions ---------- */
 IF OBJECT_ID(N'analytics.dim_contract_type', N'U') IS NULL
 CREATE TABLE analytics.dim_contract_type (
     contract_type_key SMALLINT IDENTITY(1,1) NOT NULL CONSTRAINT pk_dim_contract_type PRIMARY KEY,
@@ -50,7 +50,7 @@ IF OBJECT_ID(N'analytics.dim_education', N'U') IS NULL
 CREATE TABLE analytics.dim_education (
     education_key SMALLINT IDENTITY(1,1) NOT NULL CONSTRAINT pk_dim_education PRIMARY KEY,
     education     VARCHAR(60) NOT NULL CONSTRAINT ux_dim_education UNIQUE,
-    sort_order    TINYINT     NOT NULL CONSTRAINT df_dim_education_sort DEFAULT 99   -- bilinmeyen yeni değer sona
+    sort_order    TINYINT     NOT NULL CONSTRAINT df_dim_education_sort DEFAULT 99   -- unknown new values sort last
 );
 IF OBJECT_ID(N'analytics.dim_family_status', N'U') IS NULL
 CREATE TABLE analytics.dim_family_status (
@@ -69,30 +69,30 @@ CREATE TABLE analytics.dim_gender (
 );
 GO
 
-/* ---------- Sabit boyutlar (değerleri burada tanımlı) ---------- */
+/* ---------- Fixed dimensions (values defined here) ---------- */
 IF OBJECT_ID(N'analytics.dim_region_rating', N'U') IS NULL
 CREATE TABLE analytics.dim_region_rating (
-    region_rating_key SMALLINT    NOT NULL CONSTRAINT pk_dim_region_rating PRIMARY KEY,  -- = puan (1–3), 0 = Unknown
+    region_rating_key SMALLINT    NOT NULL CONSTRAINT pk_dim_region_rating PRIMARY KEY,  -- = rating (1–3), 0 = Unknown
     region_rating     VARCHAR(20) NOT NULL
 );
 IF OBJECT_ID(N'analytics.dim_age_band', N'U') IS NULL
 CREATE TABLE analytics.dim_age_band (
     age_band_key SMALLINT     NOT NULL CONSTRAINT pk_dim_age_band PRIMARY KEY,
     age_band     VARCHAR(20)  NOT NULL,
-    min_age      DECIMAL(5,1) NULL,     -- dahil
-    max_age      DECIMAL(5,1) NULL,     -- hariç
+    min_age      DECIMAL(5,1) NULL,     -- inclusive
+    max_age      DECIMAL(5,1) NULL,     -- exclusive
     sort_order   TINYINT      NOT NULL
 );
 GO
 
-/* ---------- Sabit oran bantları (D-020) ----------
-   analytics.usp_build_ratio_bands ilk 12 aylık geçmişten BİR KEZ doldurur (Faz 4). band_no 0 = Unknown. */
+/* ---------- Fixed ratio bands (D-020) ----------
+   analytics.usp_build_ratio_bands fills it ONCE from the first 12 months of history. band_no 0 = Unknown. */
 IF OBJECT_ID(N'analytics.ref_ratio_band', N'U') IS NULL
 CREATE TABLE analytics.ref_ratio_band (
     ratio_name  VARCHAR(30)   NOT NULL,   -- 'credit_to_income' / 'annuity_to_income'
     band_no     TINYINT       NOT NULL,   -- 0 = Unknown, 1–10 = decile
-    lower_bound DECIMAL(10,4) NULL,       -- dahil
-    upper_bound DECIMAL(10,4) NULL,       -- hariç (son bantta NULL = üst sınır yok)
+    lower_bound DECIMAL(10,4) NULL,       -- inclusive
+    upper_bound DECIMAL(10,4) NULL,       -- exclusive (NULL in the last band = no upper bound)
     label       VARCHAR(40)   NOT NULL,
     created_at  DATETIME2(0)  NOT NULL CONSTRAINT df_ref_ratio_band_created_at DEFAULT SYSDATETIME(),
     CONSTRAINT pk_ref_ratio_band PRIMARY KEY (ratio_name, band_no),
@@ -100,8 +100,8 @@ CREATE TABLE analytics.ref_ratio_band (
 );
 GO
 
-/* ---------- Unknown (0) satırları ----------
-   IDENTITY sütununa 0 yazmak için IDENTITY_INSERT geçici açılır. */
+/* ---------- Unknown (0) rows ----------
+   IDENTITY_INSERT is switched on temporarily to write 0 into the IDENTITY column. */
 IF NOT EXISTS (SELECT 1 FROM analytics.dim_contract_type WHERE contract_type_key = 0)
 BEGIN
     SET IDENTITY_INSERT analytics.dim_contract_type ON;
@@ -140,8 +140,8 @@ BEGIN
 END;
 GO
 
-/* ---------- Bilinen sıralı / sabit değerler ---------- */
--- Eğitim: mantıksal sıra (alfabetik değil) → grafiklerde doğru dizilir
+/* ---------- Known ordered / fixed values ---------- */
+-- Education: logical order (not alphabetical) → sorted correctly in charts
 MERGE analytics.dim_education AS t
 USING (VALUES ('Lower secondary', 1), ('Secondary / secondary special', 2), ('Incomplete higher', 3),
               ('Higher education', 4), ('Academic degree', 5)) AS s (education, sort_order)
@@ -155,7 +155,7 @@ USING (VALUES (0, 'Unknown'), (1, 'Rating 1'), (2, 'Rating 2'), (3, 'Rating 3'))
 WHEN MATCHED AND t.region_rating <> s.v THEN UPDATE SET region_rating = s.v
 WHEN NOT MATCHED THEN INSERT (region_rating_key, region_rating) VALUES (s.k, s.v);
 
--- Yaş bantları (PLAN Bölüm 5). İlk bant 18'den başlar (yaş kuralı ≥ 18); verideki en küçük yaş ~20,5.
+-- Age bands. The first band starts at 18 (age rule ≥ 18); the youngest applicant in the data is ~20.5.
 MERGE analytics.dim_age_band AS t
 USING (VALUES (0, 'Unknown', NULL, NULL, 99),
               (1, '20-29', 18.0, 30.0, 1), (2, '30-39', 30.0, 40.0, 2), (3, '40-49', 40.0, 50.0, 3),

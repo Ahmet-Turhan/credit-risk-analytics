@@ -7,6 +7,11 @@
     .\tools\run_sql.ps1 -DryRun                  # show what would run
     .\tools\run_sql.ps1 -Only 001,002,003        # only these
     .\tools\run_sql.ps1                          # all pending scripts
+    .\tools\run_sql.ps1 -Rebaseline -DryRun      # changed scripts: comment-only or not?
+  -Rebaseline: for applied scripts whose checksum changed, updates ops.schema_version WITHOUT running them,
+  but only if (1) the version at -BaseRef (default HEAD) matches the applied checksum and (2) it differs from
+  the working file only in comments/whitespace. Anything else is refused and must be run normally.
+  Note: objects in the DB keep their old comments in their stored definitions until the script runs again.
 #>
 [CmdletBinding()]
 param(
@@ -14,6 +19,8 @@ param(
     [switch]$Force,           # run even if the checksum is unchanged
     [switch]$DryRun,          # list without running
     [switch]$SkipBackup,      # skip the automatic backup (always skipped if the DB does not exist)
+    [switch]$Rebaseline,      # record new checksums of comment-only changes without running (see above)
+    [string]$BaseRef = 'HEAD',# git revision that holds the applied version (for -Rebaseline)
     [string]$Server = 'localhost',
     [string]$Database = 'CreditRiskDW'
 )
@@ -57,6 +64,72 @@ if ($Only) { $scripts = $scripts | Where-Object { $Only -contains $_.Name.Substr
 if (-not $scripts) { Write-Log 'No scripts to run.'; exit 0 }
 
 $applied  = Get-Applied
+
+# ---------- -Rebaseline: comment-only changes get a new checksum without running
+function Get-Sha256([byte[]]$bytes) {
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try { return (-join ($sha.ComputeHash($bytes) | ForEach-Object { $_.ToString('x2') })) } finally { $sha.Dispose() }
+}
+
+# Raw bytes of a file at a git revision (PowerShell pipes would re-encode them)
+function Get-GitBytes([string]$gitArgs) {
+    $psi = New-Object System.Diagnostics.ProcessStartInfo 'git', $gitArgs
+    $psi.WorkingDirectory = $root; $psi.UseShellExecute = $false
+    $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
+    $p = [System.Diagnostics.Process]::Start($psi)
+    $ms = New-Object System.IO.MemoryStream
+    $p.StandardOutput.BaseStream.CopyTo($ms); $p.WaitForExit()
+    if ($p.ExitCode -ne 0) { return $null }
+    return ,$ms.ToArray()   # comma: return the array as one object
+}
+
+# SQL without comments, whitespace collapsed outside string literals
+function Get-SqlCode([byte[]]$bytes) {
+    $t = [System.Text.Encoding]::UTF8.GetString($bytes).TrimStart([char]0xFEFF)
+    $t = [regex]::Replace($t, "N?'(?:[^']|'')*'|/\*[\s\S]*?\*/|--[^\r\n]*",
+        { param($m) if ($m.Value -match "^N?'") { $m.Value } else { ' ' } })
+    $t = [regex]::Replace($t, "N?'(?:[^']|'')*'|\s+",
+        { param($m) if ($m.Value -match "^N?'") { $m.Value } else { ' ' } })
+    return $t.Trim()
+}
+
+if ($Rebaseline) {
+    $refused = 0; $todo = @()
+    foreach ($s in $scripts) {
+        if (-not $applied.ContainsKey($s.Name)) { continue }                 # never applied → must run normally
+        $bytes = [System.IO.File]::ReadAllBytes($s.FullName)
+        $hash  = Get-Sha256 $bytes
+        if ($applied[$s.Name] -eq $hash) { continue }
+        $spec = "${BaseRef}:sql/$($s.Name)"
+        # the applied file may have had LF (blob) or CRLF (checkout filters) line endings
+        $base = $null
+        foreach ($opt in 'blob', '--filters') {                              # no pipeline: it would unroll byte arrays
+            $cand = Get-GitBytes "cat-file $opt $spec"
+            if ($cand -and (Get-Sha256 $cand) -eq $applied[$s.Name]) { $base = $cand; break }
+        }
+        if (-not $base) {
+            Write-Log "REFUSED  $($s.Name) ($BaseRef does not match the applied checksum)"; $refused++; continue
+        }
+        if ((Get-SqlCode $base) -ne (Get-SqlCode $bytes)) {
+            Write-Log "REFUSED  $($s.Name) (code changed, not only comments → run it normally)"; $refused++; continue
+        }
+        $todo += [pscustomobject]@{ Name = $s.Name; Hash = $hash }
+        Write-Log ("{0}  {1} (comment-only change)" -f $(if ($DryRun) { 'WOULD REBASELINE' } else { 'REBASELINE' }), $s.Name)
+    }
+    if ($todo -and -not $DryRun) {
+        if (-not $SkipBackup) {
+            Write-Log "BACKUP   before updating ops.schema_version → backup_db.ps1"
+            & (Join-Path $PSScriptRoot 'backup_db.ps1') -Server $Server -Database $Database
+            if ($LASTEXITCODE -ne 0) { Write-Log 'ERROR    Backup failed, stopped.'; exit 1 }
+        }
+        foreach ($t in $todo) {
+            Invoke-SqlQuery ("UPDATE $Database.ops.schema_version SET checksum = '{1}' WHERE script_name = '{0}';" -f $t.Name, $t.Hash) | Out-Null
+            Write-Log "DONE     $($t.Name) checksum updated"
+        }
+    }
+    Write-Log "Rebaseline: $($todo.Count) script(s), $refused refused. Log: $log"
+    if ($refused) { exit 1 } else { exit 0 }
+}
 $pending  = New-Object System.Collections.Generic.List[object]   # written later if the schema_version table does not exist yet
 $backedUp = $false
 

@@ -1,10 +1,10 @@
--- 013: Claude ve Excel'in okuduğu küçük özet view'lar (ai şeması, D-021). claude_reader YALNIZCA bu şemayı okur.
--- Hesap yok denecek kadar az: analytics içgörü view'larını (019, 021) ve ops kayıtlarını yeniden şekillendirir.
--- Oranlar toplamlardan (D-006). Cinsiyet / aile durumu yok (D-019). Tekrar çalıştırılabilir.
+-- 013: Small summary views read by Claude and Excel (ai schema, D-021). claude_reader reads ONLY this schema.
+-- Almost no calculation: they reshape the analytics insight views (019, 021) and the ops records.
+-- Rates from sums (D-006). No gender / family status (D-019). Re-runnable.
 USE [$(DbName)];
 GO
 
-/* Genel KPI: 1 satır */
+/* Overall KPI: 1 row */
 CREATE OR ALTER VIEW ai.vw_kpi_overall AS
 SELECT COUNT(*)                                                                    AS applications,
        SUM(CAST(f.is_default AS INT))                                              AS defaults,
@@ -22,7 +22,7 @@ JOIN analytics.dim_date d           ON d.date_key = f.date_key
 JOIN analytics.dim_contract_type ct ON ct.contract_type_key = f.contract_type_key;
 GO
 
-/* Aylık KPI: ay başına 1 satır (24) */
+/* Monthly KPI: 1 row per month (24) */
 CREATE OR ALTER VIEW ai.vw_kpi_monthly AS
 SELECT d.year_month,
        COUNT(*)                                                                    AS applications,
@@ -38,13 +38,13 @@ JOIN analytics.dim_contract_type ct ON ct.contract_type_key = f.contract_type_ke
 GROUP BY d.year_month;
 GO
 
-/* Segment riski: tüm veri (≈70 satır) */
+/* Segment risk: all data (≈70 rows) */
 CREATE OR ALTER VIEW ai.vw_segment_risk AS
 SELECT dimension, segment, sort_order, applications, defaults, default_rate, lift, is_small_sample, risk_rank
 FROM analytics.vw_pbi_segment_risk;
 GO
 
-/* Segment × ay: anomali kök neden analizi için. ≈1.700 satır → sorgularda year_month / dimension ile süz (query aracı 200 satırla sınırlar). */
+/* Segment × month: for anomaly root-cause analysis. ≈1,700 rows → filter by year_month / dimension (the query tool caps at 200 rows). */
 CREATE OR ALTER VIEW ai.vw_segment_monthly AS
 WITH s AS (
     SELECT d.year_month, x.dimension, x.segment, f.is_default
@@ -68,7 +68,7 @@ FROM s
 GROUP BY year_month, dimension, segment;
 GO
 
-/* Oran bantları + eşik bilgisi (≈28 satır) */
+/* Ratio bands + threshold info (≈28 rows) */
 CREATE OR ALTER VIEW ai.vw_ratio_bands AS
 SELECT s.dimension AS ratio, s.sort_order AS band_no, s.segment AS band_label, b.lower_bound, b.upper_bound,
        s.applications, s.defaults, s.default_rate, s.lift, s.is_small_sample,
@@ -83,7 +83,7 @@ LEFT JOIN analytics.vw_pbi_ratio_threshold t ON t.ratio = s.dimension
 WHERE s.dimension IN ('Credit to income', 'Annuity to income', 'Credit to goods');
 GO
 
-/* Ürün karşılaştırması: sözleşme tipi başına 1 satır */
+/* Product comparison: 1 row per contract type */
 CREATE OR ALTER VIEW ai.vw_product_compare AS
 SELECT ct.contract_type,
        COUNT(*)                                                                    AS applications,
@@ -98,14 +98,14 @@ JOIN analytics.dim_contract_type ct ON ct.contract_type_key = f.contract_type_ke
 GROUP BY ct.contract_type;
 GO
 
-/* Aylık anomali (D-029): ay × metrik (72 satır) */
+/* Monthly anomaly (D-029): month × metric (72 rows) */
 CREATE OR ALTER VIEW ai.vw_anomaly_monthly AS
 SELECT year_month, metric, applications, events, value, ref_value_6m, ref_months, z_score,
        CAST(IIF(is_anomaly = 1, 'Yes', 'No') AS VARCHAR(3)) AS is_anomaly
 FROM analytics.anomaly_monthly;
 GO
 
-/* Pipeline durumu: son 200 çalıştırma */
+/* Pipeline status: last 200 runs */
 CREATE OR ALTER VIEW ai.vw_etl_status AS
 SELECT TOP (200) run_id, load_id, file_name, period, status, failed_step, rows_in_file, rows_clean,
        rows_quarantined, default_rate_loaded, total_credit_loaded, started_at, finished_at, error_message
@@ -113,7 +113,7 @@ FROM ops.etl_run_log
 ORDER BY run_id DESC;
 GO
 
-/* Veri kalitesi: son 200 kontrol, dönemle birlikte */
+/* Data quality: last 200 checks, with period */
 CREATE OR ALTER VIEW ai.vw_dq_summary AS
 SELECT TOP (200) d.run_id, l.file_name, l.period, d.check_name, d.severity, d.status, d.metric_value, d.threshold,
        d.detail, d.checked_at
