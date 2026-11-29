@@ -1,6 +1,6 @@
-"""claude_reader SQL login'ini Credential Manager'daki şifreyle oluşturur / şifresini günceller.
-Şifre parametre olarak gönderilir (komut satırında, dosyada, log'da görünmez). Windows kimliği (yönetici) ile çalışır.
-Sonra sql/015 çalıştırılır (kullanıcı + rol). Kullanım: .venv\\Scripts\\python.exe tools\\create_reader_login.py
+"""Creates the claude_reader SQL login (or updates its password) using the password in Credential Manager.
+The password is sent as a parameter (never on the command line, in a file or a log). Runs with Windows authentication (admin).
+Then run sql/015 (user + role). Usage: .venv\\Scripts\\python.exe tools\\create_reader_login.py
 """
 import sys
 from pathlib import Path
@@ -27,12 +27,12 @@ def main() -> None:
         cur = conn.cursor()
         row = cur.execute("DECLARE @pwd NVARCHAR(128) = ?;" + SQL, pwd).fetchone()
         print(f"Login: {row[0]} · disabled={row[1]} · default_db={row[2]} · {row[3]}")
-        # Sunucu düzeyinde ekstra yetki olmamalı (sadece CONNECT SQL)
+        # No extra server-level permissions (CONNECT SQL only)
         roles = cur.execute("""SELECT r.name FROM sys.server_role_members m
                                JOIN sys.server_principals r ON r.principal_id = m.role_principal_id
                                JOIN sys.server_principals u ON u.principal_id = m.member_principal_id
                                WHERE u.name = N'claude_reader'""").fetchall()
-        print("Sunucu rolleri:", [r[0] for r in roles] or "yok (beklenen)")
+        print("Server roles:", [r[0] for r in roles] or "none (expected)")
 
 
 if __name__ == "__main__":

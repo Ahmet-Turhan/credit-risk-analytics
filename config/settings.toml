@@ -1,5 +1,5 @@
-# Proje ayarları. ŞİFRE YOK (gizli bilgiler Windows Credential Manager'da).
-# Ortam değişkeni CRA_DATABASE veritabanı adını geçersiz kılar (testler: CreditRiskDW_test).
+# Project settings. NO PASSWORDS (secrets live in Windows Credential Manager).
+# The CRA_DATABASE environment variable overrides the database name (tests: CreditRiskDW_test).
 
 [database]
 server = "localhost"
@@ -15,22 +15,22 @@ logs = "logs"
 
 [pipeline]
 version = "0.3.0"
-chunk_size = 10000                 # raw'a parça başına satır
+chunk_size = 10000                 # rows per chunk inserted into raw
 monthly_min_rows = 5000            # D-010
 monthly_max_rows = 25000
 history_min_rows = 100000
 history_max_rows = 200000
 history_period = ["2024-12-01", "2025-11-30"]
-max_quarantine_rate = 0.05         # > %5 → dosya FAILED, yükleme geri alınır
-min_period_date_share = 0.95       # dosyadaki tarihlerin en az %95'i dönem içinde olmalı
-outlier_income_limit = 1000000     # üstü is_outlier_income = 1 (p99.9 ≈ 900.000)
-zscore_warn = 2.0                  # ayın temerrüt oranı |z| > 2 → WARNING
-anomaly_z_flag = 3.0               # anomali işareti |z| > 3 (D-028); referanstan dışlanır (D-029)
+max_quarantine_rate = 0.05         # > 5% → file FAILED, load rolled back
+min_period_date_share = 0.95       # at least 95% of the file's dates must fall in the period
+outlier_income_limit = 1000000     # above → is_outlier_income = 1 (p99.9 ≈ 900,000)
+zscore_warn = 2.0                  # monthly default rate |z| > 2 → WARNING
+anomaly_z_flag = 3.0               # anomaly flag |z| > 3 (D-028); excluded from the reference (D-029)
 
 [mail]
-# Mail B (Python SMTP). Gönderen adres: config/mail.local.toml · şifre: Credential Manager ("gmail")
+# Mail B (Python SMTP). Sender address: config/mail.local.toml · password: Credential Manager ("gmail")
 enabled = true
 smtp_host = "smtp.gmail.com"
 smtp_port = 587                    # STARTTLS
 subject_prefix = "[Credit Risk]"
-max_attachment_mb = 20             # Gmail sınırı 25 MB
+max_attachment_mb = 20             # Gmail limit is 25 MB

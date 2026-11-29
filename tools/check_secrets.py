@@ -1,8 +1,8 @@
-"""Commit/push öncesi gizli bilgi ve lisanslı veri taraması (PLAN 8, D-018).
-  python tools/check_secrets.py            staged dosyalar (pre-commit hook bunu çalıştırır)
-  python tools/check_secrets.py --all      takip edilen tüm dosyalar
-  python tools/check_secrets.py --history  tüm commit geçmişindeki her dosya sürümü (push öncesi)
-Bulgu varsa çıkış kodu 1 → commit durur. Bulgu metni yazılmaz, sadece dosya:satır ve kural adı.
+"""Pre-commit/pre-push scan for secrets and licensed data (D-018).
+  python tools/check_secrets.py            staged files (run by the pre-commit hook)
+  python tools/check_secrets.py --all      all tracked files
+  python tools/check_secrets.py --history  every file version in the whole commit history (pre-push)
+Any finding → exit code 1 → the commit stops. The matched text is never printed, only file:line and rule name.
 """
 from __future__ import annotations
 
@@ -10,25 +10,25 @@ import re
 import subprocess
 import sys
 
-# Yasak dosyalar: lisanslı veri, yedek, Power BI önbelleği, yerel ayar
+# Blocked files: licensed data, backups, Power BI cache, local settings
 BLOCKED_PATH = [
-    (re.compile(r"(^|/)data/(?!.*\.gitkeep$)"), "data/ altında dosya"),
-    (re.compile(r"\.(csv|zip|bak|pbix|abf|parquet|xlsx|pptx|docx|pdf)$", re.I), "veri/çıktı dosyası"),
-    (re.compile(r"(^|/)\.env(\.|$)"), ".env dosyası"),
-    (re.compile(r"\.local\.[a-z]+$"), "yerel (*.local.*) dosya"),
-    (re.compile(r"(^|/)(reports|backups|logs)/(?!\.gitkeep$)"), "çıktı klasörü"),
-    (re.compile(r"\.pbi/(cache\.abf|localSettings\.json)$"), "Power BI önbelleği"),
+    (re.compile(r"(^|/)data/(?!.*\.gitkeep$)"), "file under data/"),
+    (re.compile(r"\.(csv|zip|bak|pbix|abf|parquet|xlsx|pptx|docx|pdf)$", re.I), "data/output file"),
+    (re.compile(r"(^|/)\.env(\.|$)"), ".env file"),
+    (re.compile(r"\.local\.[a-z]+$"), "local (*.local.*) file"),
+    (re.compile(r"(^|/)(reports|backups|logs)/(?!\.gitkeep$)"), "output folder"),
+    (re.compile(r"\.pbi/(cache\.abf|localSettings\.json)$"), "Power BI cache"),
 ]
 ALLOWED_PATH = [re.compile(r"^tests/fixtures/.*\.csv$"), re.compile(r"^docs/images/.*\.pdf$")]
 
-# Yasak içerik kalıpları
+# Blocked content patterns
 CONTENT = [
     (re.compile(r"[A-Za-z0-9._%+-]+@(?!example\.com|anthropic\.com|users\.noreply\.github\.com)"
-                r"[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"), "e-posta adresi"),
-    (re.compile(r"(?i)(password|passwd|pwd|secret|api[_-]?key|token)\s*[=:]\s*['\"][^'\"\s]{6,}['\"]"), "şifre ataması"),
-    (re.compile(r"(?i)\bPWD=[^;{\s]{4,}"), "bağlantı dizesinde şifre"),
-    (re.compile(r"sk-ant-[A-Za-z0-9_-]{10,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}"), "API anahtarı"),
-    (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), "özel anahtar"),
+                r"[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"), "e-mail address"),
+    (re.compile(r"(?i)(password|passwd|pwd|secret|api[_-]?key|token)\s*[=:]\s*['\"][^'\"\s]{6,}['\"]"), "password assignment"),
+    (re.compile(r"(?i)\bPWD=[^;{\s]{4,}"), "password in connection string"),
+    (re.compile(r"sk-ant-[A-Za-z0-9_-]{10,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}"), "API key"),
+    (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), "private key"),
 ]
 SELF = "tools/check_secrets.py"
 
@@ -57,7 +57,7 @@ def main() -> int:
     mode = sys.argv[1] if len(sys.argv) > 1 else "--staged"
     problems: list[str] = []
     if mode == "--history":
-        # her commit'teki her dosya sürümü (blob) – geçmişte kalmış sızıntıyı da yakalar
+        # every file version (blob) in every commit – also catches leaks left in history
         seen = set()
         for line in git("rev-list", "--all", "--objects").splitlines():
             sha, _, path = line.partition(" ")
@@ -78,9 +78,9 @@ def main() -> int:
             problems += check_text(path, show)
     problems = sorted(set(problems))
     if problems:
-        print("check_secrets: DURDURULDU\n  " + "\n  ".join(problems))
+        print("check_secrets: BLOCKED\n  " + "\n  ".join(problems))
         return 1
-    print(f"check_secrets: temiz ({mode})")
+    print(f"check_secrets: clean ({mode})")
     return 0
 
 

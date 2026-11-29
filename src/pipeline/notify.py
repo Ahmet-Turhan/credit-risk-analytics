@@ -27,7 +27,7 @@ def _body(r) -> str:
 
 def alert(result) -> bool:
     try:
-        log.warning("UYARI     %s → %s (load_id=%s, karantina=%s) %s",
+        log.warning("ALERT     %s → %s (load_id=%s, quarantined=%s) %s",
                     result.file_name, result.status, result.load_id, result.rows_quarantined, result.message)
         return send_safe(f"{result.status}: {result.file_name}", _body(result))
     except Exception as e:   # a notification never breaks a load

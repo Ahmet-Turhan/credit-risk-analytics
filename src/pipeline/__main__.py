@@ -46,7 +46,7 @@ def run() -> int:
     print("\nSummary:")
     for r in results:
         print(f"  {r.status:<8} {r.file_name:<30} load_id={r.load_id} clean={r.rows_clean} "
-              f"karantina={r.rows_quarantined} {r.message[:120]}")
+              f"quarantined={r.rows_quarantined} {r.message[:120]}")
     return 1 if any(r.status == "FAILED" for r in results) else 0
 
 

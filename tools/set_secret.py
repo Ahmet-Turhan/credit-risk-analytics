@@ -1,6 +1,6 @@
-"""Gizli bilgiyi Credential Manager'a yazar. Değer ekrana/log'a basılmaz.
-  set_secret.py claude_reader --generate   güçlü rastgele şifre üret (kimsenin bilmesi gerekmez)
-  set_secret.py gmail                      gizli giriş (yazarken görünmez)
+"""Stores a secret in Credential Manager. The value is never printed or logged.
+  set_secret.py claude_reader --generate   generate a strong random password (nobody needs to know it)
+  set_secret.py gmail                      hidden input (not shown while typing)
 """
 import getpass
 import secrets
@@ -13,7 +13,7 @@ from src.common.secrets import SECRETS, has_secret, set_secret  # noqa: E402
 
 
 def strong_password(length: int = 32) -> str:
-    # SQL Server parola politikası: büyük/küçük harf, rakam, sembol. Tırnak/köşeli parantez yok (SQL'de sorun çıkarmaz).
+    # SQL Server password policy: upper/lower case, digit, symbol. No quotes/brackets (safe in SQL).
     alphabet = string.ascii_letters + string.digits + "!#$%*+-=?@^_~"
     while True:
         pw = "".join(secrets.choice(alphabet) for _ in range(length))
@@ -25,18 +25,18 @@ def strong_password(length: int = 32) -> str:
 def main() -> None:
     args = sys.argv[1:]
     if not args or args[0] not in SECRETS:
-        sys.exit(f"Kullanım: set_secret.py <{'|'.join(SECRETS)}> [--generate] [--force]")
+        sys.exit(f"Usage: set_secret.py <{'|'.join(SECRETS)}> [--generate] [--force]")
     name = args[0]
     if has_secret(name) and "--force" not in args:
-        sys.exit(f"'{name}' zaten kayıtlı. Değiştirmek için --force ekleyin.")
+        sys.exit(f"'{name}' is already stored. Add --force to replace it.")
     if "--generate" in args:
         value = strong_password()
     else:
-        value = getpass.getpass(f"{name} değeri (görünmez): ")
+        value = getpass.getpass(f"{name} value (hidden): ")
         if not value or value != getpass.getpass("Tekrar: "):
-            sys.exit("Boş veya eşleşmedi; kaydedilmedi.")
+            sys.exit("Empty or did not match; not stored.")
     set_secret(name, value)
-    print(f"'{name}' Credential Manager'a kaydedildi (değer gösterilmez).")
+    print(f"'{name}' stored in Credential Manager (value not shown).")
 
 
 if __name__ == "__main__":

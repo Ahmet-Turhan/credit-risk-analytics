@@ -1,7 +1,7 @@
-"""Salt-okunur analiz sorgusu: claude_reader hesabıyla (yalnızca ai şeması). En fazla 200 satır.
+"""Read-only analysis query as claude_reader (ai schema only). At most 200 rows.
   query.py "SELECT * FROM ai.vw_kpi_overall"
   query.py "EXEC ai.usp_whatif_policy @max_credit_to_goods = 1.25" --save whatif_ctg
---save <konu>: sorgu + sonuç reports/_evidence/YYYYMMDD_HHMM_<konu>/ altına (sıfır halüsinasyon kanıtı).
+--save <topic>: query + result saved under reports/_evidence/YYYYMMDD_HHMM_<topic>/ (zero-hallucination evidence).
 """
 from __future__ import annotations
 
@@ -31,9 +31,9 @@ def connect_reader() -> pyodbc.Connection:
 
 
 def run(sql: str) -> tuple[list[str], list[tuple], bool]:
-    # İzinleri veritabanı zorlar; bu kontrol sadece yanlışlıkla yazma komutu göndermeyi önler
+    # The database enforces permissions; this check only prevents sending a write command by mistake
     if not ALLOWED.match(sql) or ";" in sql.strip().rstrip(";"):
-        raise SystemExit("Sadece tek bir SELECT / WITH veya EXEC ai.usp_whatif_policy çalıştırılabilir.")
+        raise SystemExit("Only a single SELECT / WITH or EXEC ai.usp_whatif_policy can be run.")
     with connect_reader() as conn:
         cur = conn.cursor()
         cur.execute(sql)
@@ -61,7 +61,7 @@ def main() -> None:
     print("-+-".join("-" * w for w in widths))
     for r in rows:
         print(" | ".join(fmt(v)[:40].ljust(w) for v, w in zip(r, widths)))
-    print(f"({len(rows)} satır{'; 200 ile KESİLDİ – sorguyu süzün' if truncated else ''})")
+    print(f"({len(rows)} rows{'; TRUNCATED at 200 – filter the query' if truncated else ''})")
 
     if topic:
         safe = re.sub(r"[^a-z0-9_-]+", "_", topic.lower())[:40]
@@ -75,7 +75,7 @@ def main() -> None:
         (out / "meta.txt").write_text(f"executed_at={datetime.now():%Y-%m-%d %H:%M:%S}\nuser=claude_reader\n"
                                       f"database={settings()['database']['database']}\nrows={len(rows)}\n"
                                       f"truncated={truncated}\n", encoding="utf-8")
-        print(f"Kanıt: {out.relative_to(ROOT)}")
+        print(f"Evidence: {out.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

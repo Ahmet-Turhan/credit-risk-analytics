@@ -1,6 +1,6 @@
 ﻿<#
-  Salt-okunur analiz sorgusu (claude_reader, yalnızca ai şeması, en fazla 200 satır).
-  Örnek: .\tools\query.ps1 "SELECT * FROM ai.vw_kpi_overall"
+  Read-only analysis query (claude_reader, ai schema only, at most 200 rows).
+  Example: .\tools\query.ps1 "SELECT * FROM ai.vw_kpi_overall"
          .\tools\query.ps1 "EXEC ai.usp_whatif_policy @max_credit_to_goods = 1.25" -Save whatif_ctg
 #>
 param(

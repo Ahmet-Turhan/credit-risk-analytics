@@ -39,4 +39,4 @@ def display(value, unit: str, lang: str = "en") -> str:
         if abs(v) >= 1e6:
             return _group(f"{v / 1e6:,.1f}", lang) + ("M" if lang == "en" else " mn")
         return _group(f"{v:,.0f}", lang)
-    raise ValueError(f"Bilinmeyen birim: {unit}")
+    raise ValueError(f"Unknown unit: {unit}")

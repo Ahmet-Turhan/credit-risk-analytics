@@ -120,7 +120,7 @@ def process_file(path: Path) -> Result:
             r.status, r.load_id, r.message = "SKIPPED", None, f"Same content already loaded (load_id={done})."
             _finish_run(ops, r)
             files.move_to_archive(path, period, cfg_path("archive"))
-            log.info("ATLANDI   %s – %s", path.name, r.message)
+            log.info("SKIPPED   %s – %s", path.name, r.message)
             return r
 
         # 3) Pre-check
@@ -194,7 +194,7 @@ def process_file(path: Path) -> Result:
         r.message = "; ".join(warn)
         _finish_run(ops, r)
         files.move_to_archive(path, period, cfg_path("archive"))
-        log.info("%-9s %s – load_id=%s clean=%s karantina=%s %s", r.status, path.name, r.load_id,
+        log.info("%-9s %s – load_id=%s clean=%s quarantined=%s %s", r.status, path.name, r.load_id,
                  r.rows_clean, r.rows_quarantined, r.message)
 
     except Exception as e:

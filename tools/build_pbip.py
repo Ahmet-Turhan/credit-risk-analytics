@@ -1,9 +1,9 @@
-"""Power BI projesini (PBIP: TMDL model + PBIR rapor) veritabanı view'larından üretir.
+"""Generates the Power BI project (PBIP: TMDL model + PBIR report) from the database views.
 
-Kaynaklar: analytics.vw_pbi_* (sütunlar INFORMATION_SCHEMA'dan), templates/theme.json (renkler).
-İskelet Power BI Desktop ile oluşturulmuş olmalı (powerbi/CreditRisk.*): şema sürümleri ve temel tema oradan alınır.
-Çalıştırmadan önce Power BI Desktop KAPALI olmalı. Model, sayfalar ve tema baştan yazılır.
-Kullanım: .venv\\Scripts\\python.exe tools\\build_pbip.py
+Sources: analytics.vw_pbi_* (columns from INFORMATION_SCHEMA), templates/theme.json (colours).
+The skeleton must be created with Power BI Desktop (powerbi/CreditRisk.*): schema versions and the base theme come from it.
+Power BI Desktop must be CLOSED before running. Model, pages and theme are rewritten from scratch.
+Usage: .venv\\Scripts\\python.exe tools\\build_pbip.py
 """
 from __future__ import annotations
 
@@ -22,12 +22,12 @@ PBI = ROOT / "powerbi"
 SM = PBI / "CreditRisk.SemanticModel" / "definition"
 RPT = PBI / "CreditRisk.Report"
 THEME = json.loads((ROOT / "templates" / "theme.json").read_text(encoding="utf-8"))
-NS = uuid.UUID("6f1c2a4e-1d1b-4c55-9a51-3b0f0e0c7a11")   # sabit → aynı girdiyle aynı lineageTag
+NS = uuid.UUID("6f1c2a4e-1d1b-4c55-9a51-3b0f0e0c7a11")   # fixed → same input gives the same lineageTag
 VISUAL_SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json"
 PAGE_W, PAGE_H = 1280, 720
 
-# ---------------------------------------------------------------- model tanımı
-# (model tablo adı, view, gizli sütunlar, sıralama: {sütun: sıralama sütunu})
+# ---------------------------------------------------------------- model definition
+# (model table name, view, hidden columns, sort: {column: sort-by column})
 TABLES = [
     ("Applications", "vw_pbi_fact_application", "*", {}),
     ("Date", "vw_pbi_dim_date", {"date_key", "month_start"}, {"month_name": "month"}),
@@ -56,7 +56,7 @@ TABLES = [
     ("What-If Grid", "vw_pbi_whatif_grid", {"max_credit_to_goods"}, {"limit_label": "max_credit_to_goods"}),
 ]
 
-# (çok tarafı tablo, sütun, bir tarafı tablo, sütun)
+# (many-side table, column, one-side table, column)
 RELATIONSHIPS = [
     ("Applications", "date_key", "Date", "date_key"),
     ("Applications", "contract_type_key", "Contract Type", "contract_type_key"),
@@ -75,7 +75,7 @@ RELATIONSHIPS = [
 ]
 
 FMT_PCT, FMT_INT, FMT_DEC = "0.00%", "#,0", "0.00"
-# (ad, DAX, biçim, klasör) — oranlar her zaman DIVIDE(SUM, SUM) (D-006)
+# (name, DAX, format, folder) — rates are always DIVIDE(SUM, SUM) (D-006)
 MEASURES = [
     ("Total Applications", "COUNTROWS(Applications)", FMT_INT, "Core"),
     ("Defaults", "SUM(Applications[Is Default])", FMT_INT, "Core"),
@@ -84,9 +84,9 @@ MEASURES = [
     ("Overall Default Rate", "CALCULATE([Default Rate], ALLEXCEPT(Applications, 'Date'))", FMT_PCT, "Core"),
     ("Lift", "DIVIDE([Default Rate], [Overall Default Rate])", FMT_DEC, "Core"),
     ("Small Sample", "IF([Total Applications] < 1000, \"Small sample (<1,000)\")", None, "Core"),
-    # Seçili dönemin ortalaması (eksen filtresi kalkar, ay filtresi kalır) → referans çizgisi
+    # Average of the selected period (axis filter removed, month filter kept) → reference line
     ("Period Avg Default Rate", "IF(NOT ISBLANK([Default Rate]), CALCULATE([Default Rate], ALLSELECTED('Date')))", FMT_PCT, "Core"),
-    # Küçük örneklem (D-007): gizlenmez; gri + en sona sıralanır
+    # Small sample (D-007): not hidden; grey + sorted last
     ("Bar Color", f"IF([Total Applications] < 1000, \"{THEME['emphasis']['context']}\", \"{THEME['categorical'][0]}\")", None, "Format"),
     ("Sort Key", "IF([Total Applications] < 1000, [Default Rate] - 1, [Default Rate])", "0.0000", "Format"),
     ("Credit to Income (Portfolio)", "DIVIDE(SUM(Applications[Amt Credit]), SUM(Applications[Amt Income Total]))", FMT_DEC, "Ratios"),
@@ -121,21 +121,21 @@ MEASURES = [
         ("WI Share of Defaults Avoided", "[WI Share of Defaults Avoided]", "0.00%"),
     ]]],
     ("Failed Runs", "CALCULATE([Runs], 'ETL Run Log'[Status] = \"FAILED\") + 0", FMT_INT, "DQ"),
-    # Sadece hâlâ geçerli yüklemeler (geri alınanlar hariç, 022)
+    # Only loads that are still current (rolled-back ones excluded, 022)
     ("Rows Loaded", "CALCULATE(SUM('ETL Run Log'[Rows Clean]), 'ETL Run Log'[Is Current] = \"Yes\")", FMT_INT, "DQ"),
     ("Rows Quarantined", "CALCULATE(SUM('ETL Run Log'[Rows Quarantined]), 'ETL Run Log'[Is Current] = \"Yes\")", FMT_INT, "DQ"),
     ("Last Load", "\"Last load: \" & FORMAT(CALCULATE(MAX('ETL Run Log'[Finished At]), 'ETL Run Log'[Status] IN {\"SUCCESS\", \"WARNING\"}), \"yyyy-mm-dd hh:nn\")", None, "DQ"),
 ]
 
 
-# ---------------------------------------------------------------- yardımcılar
+# ---------------------------------------------------------------- helpers
 def nice(col: str) -> str:
-    """snake_case → 'Title Case' (model sütun adı)."""
+    """snake_case → 'Title Case' (model column name)."""
     return " ".join(w.upper() if w in ("id", "dq", "etl") else w.capitalize() for w in col.split("_"))
 
 
 def q(name: str) -> str:
-    """TMDL/DAX ad tırnağı."""
+    """TMDL/DAX name quoting."""
     return name if name.replace("_", "").isalnum() else "'" + name.replace("'", "''") + "'"
 
 
@@ -157,7 +157,7 @@ def tmdl_type(sql_type: str, scale: int | None) -> str:
     if sql_type in ("float", "real"):
         return "double"
     if sql_type == "decimal":
-        return "decimal" if scale == 2 else "double"     # tutarlar sabit ondalık, oranlar double
+        return "decimal" if scale == 2 else "double"     # amounts fixed decimal, rates double
     return "string"
 
 
@@ -182,7 +182,7 @@ def write_model(cols: dict) -> None:
 
     for name, view, hidden, sort_by in TABLES:
         if view not in cols:
-            raise SystemExit(f"View yok: analytics.{view} (sql/012, 019 çalıştı mı?)")
+            raise SystemExit(f"View not found: analytics.{view} (were sql/012 and 019 run?)")
         L = [f"table {q(name)}", f"\tlineageTag: {tag('t', name)}", ""]
         if name == "Date":
             L.insert(1, "\tdataCategory: Time")
@@ -198,7 +198,7 @@ def write_model(cols: dict) -> None:
                 L.append(f"\t\tformatString: {FMT_PCT}")
             elif typ == "double" and "lift" in c:
                 L.append(f"\t\tformatString: {FMT_DEC}")
-            elif c == "z_score":   # decimal ya da double olabilir; tam sayıya yuvarlanmasın
+            elif c == "z_score":   # may be decimal or double; must not be rounded to an integer
                 L.append("\t\tformatString: 0.0")
             elif typ == "double":
                 L.append("\t\tformatString: 0.0000")
@@ -216,7 +216,7 @@ def write_model(cols: dict) -> None:
               "\t\t\t\tin", "\t\t\t\t    Data", "", "\tannotation PBI_ResultType = Table", ""]
         (tables_dir / f"{name}.tmdl").write_text("\n".join(L), encoding="utf-8")
 
-    # Ölçü tablosu (hesaplanmış tablo, tek gizli sütun)
+    # Measures table (calculated table, one hidden column)
     L = ["table _Measures", f"\tlineageTag: {tag('t', '_Measures')}", ""]
     for name, dax, fmt, folder in MEASURES:
         L += [f"\tmeasure {q(name)} = {dax}"]
@@ -228,7 +228,7 @@ def write_model(cols: dict) -> None:
           "\tpartition _Measures = calculated", "\t\tmode: import", "\t\tsource = ROW(\"Value\", 0)", ""]
     (tables_dir / "_Measures.tmdl").write_text("\n".join(L), encoding="utf-8")
 
-    # Bağlantı parametreleri (sunucu/DB tek yerde)
+    # Connection parameters (server/DB in one place)
     (SM / "expressions.tmdl").write_text("\n".join([
         f'expression SqlServer = "localhost" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]',
         f"\tlineageTag: {tag('e', 'SqlServer')}", "", "\tannotation PBI_ResultType = Text", "",
@@ -241,10 +241,10 @@ def write_model(cols: dict) -> None:
                 f"\ttoColumn: {q(tt)}.{q(nice(tc))}", ""]
     (SM / "relationships.tmdl").write_text("\n".join(rel), encoding="utf-8")
 
-    # model.tmdl: otomatik tarih tabloları kapalı (kendi Date tablomuz var) + tablo sırası
+    # model.tmdl: auto date tables off (we have our own Date table) + table order
     model = (SM / "model.tmdl").read_text(encoding="utf-8")
     model = model.replace("annotation __PBI_TimeIntelligenceEnabled = 1", "annotation __PBI_TimeIntelligenceEnabled = 0")
-    # Rapor İngilizce (D-017): bölge ayarı en-US → 151K / 91bn, True/False
+    # Report in English (D-017): culture en-US → 151K / 91bn, True/False
     model = model.replace("culture: tr-TR", "culture: en-US").replace("sourceQueryCulture: tr-TR", "sourceQueryCulture: en-US")
     model = model.replace("ref cultureInfo tr-TR", "ref cultureInfo en-US")
     cult = SM / "cultures"
@@ -332,17 +332,17 @@ def proj(field: dict) -> dict:
 
 
 class Page:
-    HEADER_H = 64          # başlık bandı; içerik CONTENT_Y'den başlar
+    HEADER_H = 64          # header band; content starts at CONTENT_Y
     CONTENT_Y = 84
 
     def __init__(self, title: str, subtitle: str, slicer: bool = True):
         self.title, self.id, self.visuals, self.z = title, hexid("page", title), [], 0
-        self.interactions = []   # [{"source": görsel, "target": görsel, "type": "NoFilter"}]
+        self.interactions = []   # [{"source": visual, "target": visual, "type": "NoFilter"}]
         self.text(title, subtitle)
         self.visual("card", (1040, 10, 220, 56), {"Values": [meas("Last Load")]},
                     objects={"labels": [{"properties": {"fontSize": lit(10)}}],
                              "categoryLabels": [{"properties": {"show": lit(False)}}]})
-        if slicer:   # tek etiket: slicer başlığı ("Year Month"); görsel başlığı kapalı → üst üste binme yok
+        if slicer:   # single label: slicer header ("Year Month"); visual title off → no overlap
             self.visual("slicer", (820, 6, 200, 64), {"Values": [col("Date", "year_month")]},
                         objects={"data": [{"properties": {"mode": lit("Dropdown")}}]})
 
@@ -361,7 +361,7 @@ class Page:
             v["objects"]["labels"] = [{"properties": {"show": lit(True)}}]
         if title:
             v["visualContainerObjects"]["title"] = [{"properties": {"show": lit(True), "text": lit(title)}}]
-        v = {k: val for k, val in v.items() if val != {}}   # boş blok bırakma
+        v = {k: val for k, val in v.items() if val != {}}   # drop empty blocks
         self.visuals.append({"$schema": VISUAL_SCHEMA, "name": name,
                              "position": {"x": x, "y": y, "z": self.z, "width": w, "height": h, "tabOrder": self.z},
                              "visual": v})
@@ -388,7 +388,7 @@ class Page:
                         objects={"categoryLabels": [{"properties": {"show": lit(False)}}]})
 
     def trend(self, pos, measure, avg_measure, title, series=None):
-        """Aylık oran çizgisi: eksen 0'dan, düz çizgi, seçili dönem ortalaması gri kesikli referans."""
+        """Monthly rate line: axis from 0, solid line, selected-period average as a grey dashed reference."""
         roles = {"Category": [col("Date", "year_month")], "Y": [meas(measure)]}
         objects = {"valueAxis": [{"properties": {"start": lit(0)}}],
                    "lineStyles": [{"properties": {"lineChartType": lit("linear"), "strokeWidth": lit(2)}}],
@@ -405,7 +405,7 @@ class Page:
         self.visual("lineChart", pos, roles, title=title, objects=objects)
 
     def segment_bar(self, pos, table, column, title):
-        """Segment başına temerrüt oranı; küçük örneklem gri ve en altta (D-007), ipucunda başvuru sayısı."""
+        """Default rate per segment; small samples grey and last (D-007), application count in the tooltip."""
         color = {"expr": {"Measure": {"Expression": {"SourceRef": {"Entity": "_Measures"}}, "Property": "Bar Color"}}}
         self.visual("clusteredBarChart", pos,
                     {"Category": [col(table, column)], "Y": [meas("Default Rate")],
@@ -493,7 +493,7 @@ def build_pages() -> list[Page]:
                   sort=(col("What-If Grid", "limit_label"), "Ascending"),
                   objects={"valueAxis": [{"properties": {"start": lit(0)}}],
                            "lineStyles": [{"properties": {"lineChartType": lit("linear")}}]})
-        # Eğri tüm sınırları göstersin; sınır seçimi sadece kartları ve tabloyu değiştirir
+        # The curve shows every limit; the limit selection only changes the cards and the table
         p6.interactions.append({"source": limit_slicer, "target": curve, "type": "NoFilter"})
     p6.visual("tableEx", (20, 500, 1240, 206),
               {"Values": [col("What-If Grid", c) for c in ("limit_label", "approval_rate", "approved_default_rate",
@@ -532,13 +532,13 @@ def write_report(pages: list[Page]) -> None:
 
 def main() -> None:
     if not (SM / "model.tmdl").exists() or not (RPT / "definition" / "report.json").exists():
-        raise SystemExit("İskelet yok: önce Power BI Desktop ile powerbi/CreditRisk.pbip kaydedin.")
+        raise SystemExit("Skeleton not found: save powerbi/CreditRisk.pbip with Power BI Desktop first.")
     write_model(view_columns())
     theme = write_theme()
     pages = build_pages()
     write_report(pages)
-    print(f"Model: {len(TABLES) + 1} tablo, {len(RELATIONSHIPS)} ilişki, {len(MEASURES)} ölçü · tema {theme} · "
-          f"{len(pages)} sayfa, {sum(len(p.visuals) for p in pages)} görsel")
+    print(f"Model: {len(TABLES) + 1} tables, {len(RELATIONSHIPS)} relationships, {len(MEASURES)} measures · theme {theme} · "
+          f"{len(pages)} pages, {sum(len(p.visuals) for p in pages)} visuals")
 
 
 if __name__ == "__main__":

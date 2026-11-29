@@ -34,7 +34,7 @@ def fill(text: str, facts: dict, lang: str) -> str:
     def sub(m):
         fid = m.group(1)
         if fid not in facts:
-            raise NarrativeError(f"Bilinmeyen olgu: {{{fid}}}")
+            raise NarrativeError(f"Unknown fact: {{{fid}}}")
         return facts[fid][f"display_{lang}"]
     return PLACEHOLDER.sub(sub, text)
 

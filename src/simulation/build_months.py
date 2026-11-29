@@ -122,4 +122,4 @@ def main() -> None:
     m = build(force="--force" in sys.argv)
     for f in m["files"]:
         print(f"{f['file']:<30} {f['rows']:>7,}  {f['period_start']} … {f['period_end']}")
-    print(f"Toplam {sum(f['rows'] for f in m['files']):,} = kaynak {m['source_rows']:,}")
+    print(f"Total {sum(f['rows'] for f in m['files']):,} = source {m['source_rows']:,}")

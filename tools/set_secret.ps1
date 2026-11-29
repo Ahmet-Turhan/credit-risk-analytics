@@ -1,7 +1,7 @@
 ﻿<#
-  Gizli bilgiyi Windows Credential Manager'a yazar (değer ekranda görünmez).
-  .\tools\set_secret.ps1 claude_reader -Generate   # rastgele güçlü şifre
-  .\tools\set_secret.ps1 gmail                     # gizli giriş (Faz 7: Gmail uygulama şifresi)
+  Stores a secret in Windows Credential Manager (the value is never shown).
+  .\tools\set_secret.ps1 claude_reader -Generate   # random strong password
+  .\tools\set_secret.ps1 gmail                     # hidden input (Gmail app password)
 #>
 param(
     [Parameter(Mandatory = $true, Position = 0)][string]$Name,

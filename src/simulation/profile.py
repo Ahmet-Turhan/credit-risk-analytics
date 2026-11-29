@@ -17,7 +17,7 @@ def _pct(x: float) -> str:
 
 
 def _md(df: pd.DataFrame) -> str:
-    """DataFrame → Markdown tablo (ek paket gerektirmez)."""
+    """DataFrame → Markdown table (no extra package needed)."""
     head = [df.index.name or ""] + [str(c) for c in df.columns]
     rows = [[str(i)] + [str(v) for v in r] for i, r in zip(df.index, df.itertuples(index=False))]
     lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
