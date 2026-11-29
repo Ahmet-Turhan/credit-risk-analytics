@@ -5,6 +5,10 @@
 - Sıradaki adım: Faz 8 – README, check_secrets pre-commit hook (ilk push öncesi zorunlu), GitHub yayını, Power BI PDF/PNG
 - Son güncelleme: 2026-11-29
 
+## ⚠️ Public öncesi yapılacaklar (repo private iken sorun yok)
+- PROGRESS.md, docs/PLAN.md ve CLAUDE.md İngilizceye çevrilecek ve profesyonel bir proje dokümanı diline getirilecek (sohbet tarzı notlar, "Ahmet onaylar / ben hazırlarım" gibi iş bölümü ifadeleri temizlenecek).
+- Public yapmadan hemen önce: `python tools/check_secrets.py --history` temiz olmalı.
+
 ## Fazlar
 - [x] Planlama (1–8. aşama kararları) — docs/PLAN.md
 - [x] 0 – Ortam (check_secrets hook'u hariç → Faz 8 öncesi zorunlu)
