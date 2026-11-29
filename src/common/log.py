@@ -1,4 +1,4 @@
-"""Log: ekrana + logs/pipeline_YYYYMMDD.log"""
+"""Log: console + logs/<name>_YYYYMMDD.log"""
 from __future__ import annotations
 
 import logging
