@@ -1,5 +1,5 @@
 {
-  "_comment": "TEK renk kaynağı (Navy & Amber, açık zemin). Power BI, pptx, docx, xlsx buradan okur. Kategorik palet dataviz validate_palette.js ile doğrulandı (light, tüm kontroller PASS; amber kontrast 2,4:1 → amber kullanılan görsellerde değer etiketi zorunlu).",
+  "_comment": "SINGLE colour source (Navy & Amber, light background). Power BI, pptx, docx and xlsx read from here. The categorical palette passed dataviz validate_palette.js (light, all checks PASS; amber contrast 2.4:1 → visuals that use amber must show data labels).",
   "name": "Navy & Amber",
   "mode": "light",
   "ink": { "primary": "#1B2A41", "secondary": "#5B6577", "muted": "#8A93A3", "inverse": "#FFFFFF" },

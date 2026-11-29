@@ -1,5 +1,5 @@
 {
- "_comment": "Haftalık sabit şablon (Mail B). Sayı YOK: sadece {fact_id}. {lastm.X} → son ayın month.YYYY_MM.X olgusu.",
+ "_comment": "Weekly fixed template (Mail B). NO numbers: only {fact_id}. {lastm.X} → the month.YYYY_MM.X fact of the latest month.",
  "lang": "en",
  "sections": {
   "summary": [

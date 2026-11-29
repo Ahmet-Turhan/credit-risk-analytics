@@ -1,4 +1,4 @@
-# veri ve çıktılar (lisans + gizlilik)
+# data and outputs (licence + privacy)
 data/*
 !data/*/
 data/*/*
@@ -19,7 +19,7 @@ backups/*
 **/.pbi/cache.abf
 **/.pbi/localSettings.json
 
-# yerel ve gizli
+# local and secret
 config/*.local.*
 .env
 .env.*
