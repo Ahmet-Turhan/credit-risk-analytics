@@ -318,7 +318,7 @@ Rows of `application_test` customers (~15% of each table) are loaded but get no 
 |---|---|---|
 | History flags | `has_bureau`, `has_prev_application`, ... | Customer has at least one record; otherwise the "No history" category |
 | Bureau | *final, see "Bureau features" below* | |
-| Previous applications | `prev_count`, `prev_refused_count`, `prev_refused_share` | By `name_contract_status`; share = refused / all |
+| Previous applications | *final, see "Previous-application features" below* | |
 | Instalments | `inst_late_share`, `inst_max_days_late` | Late = `days_entry_payment` > `days_instalment`; share = late / paid instalments |
 | Instalments | `inst_underpaid_share` | `amt_payment` < `amt_instalment` / paid instalments |
 | POS / card | `pos_max_dpd`, `cc_max_dpd`, `cc_avg_utilisation` | MAX of `sk_dpd`; SUM(balance) / SUM(limit) where limit > 0 |
@@ -343,3 +343,16 @@ Built by `analytics.usp_build_customer_bureau` (sql/025, `python -m src.history 
 | `bureau_months_dpd` | Months with status 1–5. DPD month share of a segment = `SUM(bureau_months_dpd) / SUM(bureau_months_known)` | NULL |
 
 `ops.feature_build` also records `excluded_future_rows` (bureau rows with `days_credit_update` > 0, all customers) and `orphan_child_rows` (bureau_balance rows without a bureau parent). The build fails (THROW, nothing changed) unless rows = applications and the credit counts add up to the usable credits.
+
+### Previous-application features – `analytics.fact_customer_prev` (final, 9.2)
+
+Source table loaded by the generated script sql/026 (`tools/gen_history_sql.py`, spec `config/schema_history.json`). Built by `analytics.usp_build_customer_prev` (sql/027, `python -m src.history features previous_application`), logged in `ops.feature_build`. One row per application in `analytics.fact_application`. A *usable application* is an earlier application of that applicant with `days_decision` ≤ 0 and `flag_last_appl_per_contract` = Y; superseded applications for the same contract (N) are dropped and counted as `excluded_rule_rows` (D-043).
+
+| Column | Definition | No history |
+|---|---|---|
+| `has_prev_application` | 1 if the applicant has at least one usable earlier application | 0 |
+| `prev_count` | Usable earlier applications | NULL |
+| `prev_approved_count` / `prev_refused_count` / `prev_canceled_count` / `prev_unused_count` | By `name_contract_status` (Approved / Refused / Canceled / Unused offer). Refusal share of a segment = `SUM(prev_refused_count) / SUM(prev_count)` | NULL |
+| `prev_refused_count_2y` / `prev_count_2y` | The same, limited to `days_decision` ≥ −730 (last two years) | NULL |
+| `prev_days_since_last` | `−MAX(days_decision)`: days since the latest earlier decision | NULL |
+| `prev_approved_credit_sum` | SUM of `amt_credit` over approved applications (empty = 0) | NULL |

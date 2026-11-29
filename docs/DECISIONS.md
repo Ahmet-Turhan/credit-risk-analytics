@@ -171,6 +171,10 @@ The six credit-history tables (`raw` text copy and `clean` typed copy) live in t
 A bureau credit with `days_credit_update` > 0 is excluded as a whole, together with its monthly rows. Empty or negative active debt counts as 0. Rates are stored as numerator and denominator (`bureau_months_dpd`, `bureau_months_known`), never as a per-customer share. The feature table has no foreign key to the fact table and is rebuilt completely (TRUNCATE + INSERT) from the current fact table.
 *Why:* a partly updated credit cannot be split into "before" and "after" the application; a negative balance is a credit in the customer's favour, not debt; segment rates must be SUM/SUM (D-006); a full rebuild stays consistent with loads and rollbacks of the fact table.
 
+**D-043 · Previous-application rules and generated history scripts**
+Only the last application per contract (`flag_last_appl_per_contract` = Y) is counted; superseded ones are logged in `ops.feature_build.excluded_rule_rows`. The load scripts of the remaining history tables are generated from `config/schema_history.json` by `tools/gen_history_sql.py` (same shape as the hand-written bureau script 024); a test fails if a generated script is out of date.
+*Why:* the Kaggle description says several applications for one contract can exist by mistake, so counting them would inflate application and refusal counts; generating 37+ column conversions avoids copy-paste errors.
+
 ## Repository
 
 **D-017 · Language**

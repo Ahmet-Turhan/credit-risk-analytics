@@ -76,3 +76,47 @@ def test_build_customer_bureau(db, small_limits, history_limits, bureau_rows):
 
     # Re-run gives the same table (TRUNCATE + INSERT, re-runnable)
     assert build("bureau").counts == r.counts
+
+
+# --- previous applications (sql/027) ---
+# sk_id_prev, sk_id_curr, name_contract_status, days_decision, flag_last_appl_per_contract, amt_credit
+PREV = [
+    (11, 1, "Approved", -100, "Y", 5000),
+    (12, 1, "Refused", -800, "Y", 9000),        # older than 2 years
+    (13, 1, "Refused", -50, "Y", 1000),
+    (14, 1, "Refused", -40, "N", 1000),         # superseded application for the same contract → excluded (D-043)
+    (21, 2, "Canceled", -3000, "Y", None),
+    (22, 2, "Unused offer", -20, "Y", 700),
+    (91, 999999, "Approved", -1, "Y", 10),      # not an applicant
+]
+
+
+@pytest.fixture
+def prev_rows():
+    with connect(database=settings()["database"]["raw_database"]) as c:
+        cur = c.cursor()
+        cur.execute("TRUNCATE TABLE clean.previous_application;")
+        cur.executemany("INSERT INTO clean.previous_application (sk_id_prev, sk_id_curr, name_contract_status, "
+                        "days_decision, flag_last_appl_per_contract, amt_credit) VALUES (?, ?, ?, ?, ?, ?)", PREV)
+    yield
+    with connect(database=settings()["database"]["raw_database"]) as c:
+        c.cursor().execute("TRUNCATE TABLE clean.previous_application;")
+
+
+def test_build_customer_prev(db, small_limits, history_limits, prev_rows):
+    assert process_file(_inbox_file(small_limits, _history_df(), "applications_history.csv")).status == "SUCCESS"
+    r = build("previous_application", triggered_by="pytest")
+    assert r.status == "SUCCESS", r.error
+    assert r.counts == {"rows_customers": 1200, "rows_with_history": 2, "source_rows_used": 5,
+                        "excluded_future_rows": 0, "excluded_rule_rows": 1}
+    cols = ("has_prev_application, prev_count, prev_approved_count, prev_refused_count, prev_canceled_count, "
+            "prev_unused_count, prev_refused_count_2y, prev_count_2y, prev_days_since_last, prev_approved_credit_sum")
+    rows = {x[0]: tuple(x[1:]) for x in db.execute(
+        f"SELECT sk_id_curr, {cols} FROM analytics.fact_customer_prev WHERE sk_id_curr IN (1, 2, 3, 999999)")}
+    assert rows[1] == (True, 3, 1, 2, 0, 0, 1, 2, 50, 5000)
+    assert rows[2] == (True, 2, 0, 0, 1, 1, 0, 1, 20, 0)
+    assert rows[3] == (False,) + (None,) * 9
+    assert 999999 not in rows
+    log = db.execute("SELECT TOP 1 status, excluded_rule_rows FROM ops.feature_build "
+                     "WHERE feature_set = 'previous_application' ORDER BY feature_build_id DESC").fetchone()
+    assert tuple(log) == ("SUCCESS", 1)

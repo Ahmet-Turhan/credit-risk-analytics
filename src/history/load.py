@@ -19,6 +19,7 @@ from .profile import SOURCE
 TABLES = {
     "bureau": "clean.usp_load_bureau",
     "bureau_balance": "clean.usp_load_bureau_balance",
+    "previous_application": "clean.usp_load_previous_application",
 }
 READ_BLOCK = 16 * 2**20
 

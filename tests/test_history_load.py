@@ -8,6 +8,7 @@ import pytest
 from src.common.config import settings
 from src.common.db import connect
 from src.history.load import FileFacts, check_result, load_table, scan_file
+from tools.gen_history_sql import ROOT, SPEC, script
 
 BUREAU_HEADER = ("SK_ID_CURR,SK_ID_BUREAU,CREDIT_ACTIVE,CREDIT_CURRENCY,DAYS_CREDIT,CREDIT_DAY_OVERDUE,"
                  "DAYS_CREDIT_ENDDATE,DAYS_ENDDATE_FACT,AMT_CREDIT_MAX_OVERDUE,CNT_CREDIT_PROLONG,AMT_CREDIT_SUM,"
@@ -105,3 +106,46 @@ def test_header_mismatch_and_malformed_row_fail(bulk_dir):
     _write(bulk_dir, "bureau_balance", ["SK_ID_BUREAU,MONTHS_BALANCE,STATUS", "5000001,0,C", "5000001,-1,C,extra"])
     r = load_table("bureau_balance", source=bulk_dir)
     assert r.status == "FAILED"
+
+
+# --- previous_application (generated sql/026) ---
+PREV_COLUMNS = [c for c, _ in SPEC["previous_application"]["columns"]]
+
+
+def _prev_line(**values) -> str:
+    row = {c: "" for c in PREV_COLUMNS} | {"name_contract_status": "Approved", "flag_last_appl_per_contract": "Y",
+                                            "days_decision": "-10", "name_seller_industry": "\"Clothing, other\""}
+    row |= {k: str(v) for k, v in values.items()}
+    return ",".join(row[c] for c in PREV_COLUMNS)
+
+
+def test_generated_script_is_current():
+    for table, spec in SPEC.items():
+        on_disk = (ROOT / "sql" / spec["script"]).read_bytes().replace(b"\r\n", b"\n").decode("utf-8")
+        assert on_disk == script(table, spec), f"run tools/gen_history_sql.py ({spec['script']})"
+
+
+@needs_db
+def test_load_previous_application(bulk_dir):
+    _write(bulk_dir, "previous_application", [
+        ",".join(c.upper() for c in PREV_COLUMNS),
+        _prev_line(sk_id_prev=1, sk_id_curr=365243, cnt_payment="12.0", days_first_drawing="365243.0",
+                   days_last_due_1st_version="300.0", rate_down_payment="-1.4978763414307847e-05",
+                   amt_annuity="1730.435", hour_appr_process_start=15),
+        _prev_line(sk_id_prev=2, sk_id_curr=100001, days_decision="-73.0"),
+        _prev_line(sk_id_prev="", sk_id_curr=100001),                       # missing key → quarantine
+    ] + [_prev_line(sk_id_prev=10 + i, sk_id_curr=100002) for i in range(20)])
+    r = load_table("previous_application", source=bulk_dir, triggered_by="pytest")
+    assert r.status == "SUCCESS", r.error
+    assert (r.counts["rows_clean"], r.counts["rows_quarantined"]) == (22, 1)
+    rows = {x.sk_id_prev: x for x in _raw_query("SELECT * FROM clean.previous_application")}
+    a = rows[1]
+    assert a.sk_id_curr == 365243                              # an id, not the placeholder
+    assert a.cnt_payment == 12 and a.days_first_drawing is None and a.days_last_due_1st_version == 300
+    assert float(a.rate_down_payment) == -0.00001498 and float(a.amt_annuity) == 1730.44
+    assert rows[2].days_decision == -73 and rows[2].name_seller_industry == "Clothing, other"
+
+    _write(bulk_dir, "previous_application", [",".join(c.upper() for c in PREV_COLUMNS),
+                                              _prev_line(sk_id_prev=1, sk_id_curr=1, cnt_payment="12.5")])
+    r = load_table("previous_application", source=bulk_dir)
+    assert r.status == "FAILED" and "typed" in r.error         # 12.5 is not a whole number

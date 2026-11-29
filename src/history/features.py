@@ -13,9 +13,11 @@ from src.common.log import get_logger
 # Feature set → build procedure (in the analysis database); order = build order
 FEATURE_SETS = {
     "bureau": "analytics.usp_build_customer_bureau",
+    "previous_application": "analytics.usp_build_customer_prev",
 }
+# Counts a procedure may return; each one is stored in the ops.feature_build column of the same name
 COUNT_COLUMNS = ("rows_customers", "rows_with_history", "source_rows_used", "child_rows_used",
-                 "excluded_future_rows", "orphan_child_rows")
+                 "excluded_future_rows", "orphan_child_rows", "excluded_rule_rows")
 
 
 @dataclass
@@ -37,14 +39,17 @@ def build(name: str, triggered_by: str = "manual") -> BuildResult:
                            name, triggered_by, cfg["pipeline"]["version"]).fetchone()[0]
     try:
         row = cur.execute(f"EXEC {FEATURE_SETS[name]}").fetchone()
-        res.counts = {c: getattr(row, c) for c in COUNT_COLUMNS}
-        res.status = "SUCCESS"
+        counts = {d[0]: v for d, v in zip(row.cursor_description, row)}
+        unknown = set(counts) - set(COUNT_COLUMNS)
+        if unknown:
+            raise ValueError(f"unexpected count columns: {sorted(unknown)}")
+        res.counts, res.status = counts, "SUCCESS"
     except Exception as e:                                       # noqa: BLE001 – every error is logged as FAILED
         res.error = f"{type(e).__name__}: {e}"
-    sets = ", ".join(f"{c} = ?" for c in COUNT_COLUMNS)
-    cur.execute(f"UPDATE ops.feature_build SET status = ?, finished_at = SYSDATETIME(), {sets}, "
+    sets = "".join(f"{c} = ?, " for c in res.counts)                 # names checked against COUNT_COLUMNS
+    cur.execute(f"UPDATE ops.feature_build SET {sets}status = ?, finished_at = SYSDATETIME(), "
                 "error_message = LEFT(?, 2000) WHERE feature_build_id = ?",
-                res.status, *(res.counts.get(c) for c in COUNT_COLUMNS), res.error, build_id)
+                *res.counts.values(), res.status, res.error, build_id)
     (log.info if res.status == "SUCCESS" else log.error)("features %s: %s %s %s", name, res.status, res.counts,
                                                           res.error or "")
     conn.close()
