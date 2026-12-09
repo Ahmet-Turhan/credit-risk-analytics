@@ -274,6 +274,9 @@ Top 5 rows of `vw_pbi_segment_risk` by `risk_rank` (≥ 1,000 applications, Unkn
 | `ai.vw_anomaly_monthly` | month × metric (72) | from `analytics.anomaly_monthly` (D-029), incl. `ref_months` |
 | `ai.vw_etl_status` | last 200 runs | pipeline status |
 | `ai.vw_dq_summary` | last 200 checks | with file and period |
+| `ai.vw_history_segment_risk` | area × dimension × band (~75) | = `analytics.vw_pbi_history_segment_risk` (v2) |
+| `ai.vw_history_threshold` | 1 row per history dimension (13) | = `analytics.vw_pbi_history_threshold` (v2) |
+| `ai.vw_feature_build_status` | 1 row per feature set | latest successful build; `is_current` = `Yes` if it covers every application in the fact table |
 | `ai.usp_whatif_policy` | 1 row | `@max_credit_to_income`, `@max_annuity_to_income`, `@max_credit_to_goods`, `@from_month`, `@to_month` → approval_rate, approved/rejected default rate, defaults_avoided, default_rate_improvement. Rejects rows with ratio **> limit**; rows with an empty ratio are not rejected by that rule (`rule_not_applicable`). |
 
 ### analytics.vw_pbi_whatif_grid
@@ -388,3 +391,67 @@ Source tables loaded by the generated scripts sql/028–030. Built by sql/031 (`
 | `cc_months` / `cc_dpd_months` | Monthly rows / rows with `sk_dpd` > 0 | NULL |
 | `cc_max_dpd` | MAX of `sk_dpd` | NULL |
 | `cc_balance_sum` / `cc_limit_sum` | Over months with a limit > 0: SUM of positive balances / SUM of limits. Utilisation = `SUM(cc_balance_sum) / SUM(cc_limit_sum)` | NULL |
+
+### analytics.vw_pbi_customer_history
+One row per application: the customer features of section 5 in fixed business bands (D-045). Bands are right-closed (`0-5%` = above 0 up to and including 5%). `_sort`: −1 = Not built (feature build not run after a load), 0 = No history, 1 = history exists but the measure does not apply, 2+ = ordered bands from low to high expected risk.
+| Column | Description |
+|---|---|
+| `sk_id_curr` | Application ID (1:1 with `vw_pbi_fact_application`) |
+| `is_default` | 1 = default |
+| `history_source_count` | Sources with records (bureau, previous applications, instalments, POS, card): 0–5 |
+| `bureau_active_band` | Active bureau credits: No history · 0 · 1 · 2 · 3-4 · 5+ |
+| `bureau_active_sort` | Order of `bureau_active_band` |
+| `bureau_overdue_now_band` | Bureau credit overdue now: No history · No · Yes |
+| `bureau_overdue_now_sort` | Order of `bureau_overdue_now_band` |
+| `bureau_worst_status_band` | Worst bureau DPD bucket: No history · No monthly status · 0 (never late) · 1 (1-30 days) · 2-5 (over 30 days) |
+| `bureau_worst_status_sort` | Order of `bureau_worst_status_band` |
+| `bureau_dpd_share_band` | Bureau months with DPD / known months: No history · No monthly status · 0% · 0-10% · >10% |
+| `bureau_dpd_share_sort` | Order of `bureau_dpd_share_band` |
+| `prev_refused_2y_band` | Refused applications in the last 2 years: No history · 0 · 1 · 2 · 3+ |
+| `prev_refused_2y_sort` | Order of `prev_refused_2y_band` |
+| `prev_refused_share_band` | Refused / all earlier applications: No history · 0% · 0-25% · 25-50% · >50% |
+| `prev_refused_share_sort` | Order of `prev_refused_share_band` |
+| `prev_recency_band` | Time since the last earlier application: No history · > 2 years · 1-2 years · 3-12 months · <= 3 months |
+| `prev_recency_sort` | Order of `prev_recency_band` |
+| `inst_late_share_band` | Late / paid instalments: No history · No paid instalments · 0% · 0-5% · 5-20% · >20% |
+| `inst_late_share_sort` | Order of `inst_late_share_band` |
+| `inst_underpaid_share_band` | Underpaid / paid instalments: No history · No paid instalments · 0% · 0-5% · >5% |
+| `inst_underpaid_share_sort` | Order of `inst_underpaid_share_band` |
+| `inst_max_days_late_band` | Largest delay in days: No history · No paid instalments · 0 · 1-10 · 11-30 · >30 |
+| `inst_max_days_late_sort` | Order of `inst_max_days_late_band` |
+| `pos_max_dpd_band` | POS / cash max days past due: No history · 0 · 1-30 · >30 |
+| `pos_max_dpd_sort` | Order of `pos_max_dpd_band` |
+| `cc_utilisation_band` | Card balance / limit: No history · No limit · <= 30% · 30-70% · 70-100% · >100% |
+| `cc_utilisation_sort` | Order of `cc_utilisation_band` |
+| `cc_max_dpd_band` | Card max days past due: No history · 0 · 1-30 · >30 |
+| `cc_max_dpd_sort` | Order of `cc_max_dpd_band` |
+
+### analytics.vw_pbi_history_segment_risk
+Separate from `vw_pbi_segment_risk` (v1 figures unchanged, D-045). One row per area × dimension × band; every dimension covers every application once.
+| Column | Description |
+|---|---|
+| `area` | Coverage, Bureau, Previous, Instalments, POS, Card |
+| `dimension` | Banded feature (e.g. Late instalment share); Coverage = `history_source_count` |
+| `segment` | Band label |
+| `sort_order` | Band order (see `vw_pbi_customer_history`) |
+| `applications` | Applications |
+| `defaults` | Defaults |
+| `default_rate` | `defaults / applications` |
+| `lift` | `default_rate / overall default_rate` |
+| `share_of_applications` | Share of all applications in this band (per dimension) |
+| `is_small_sample` | `Yes` = fewer than 1,000 applications |
+| `risk_rank` | Rank by default rate among bands with ≥ 1,000 applications, No history / Not built excluded; 1 = riskiest |
+| `display_rank` | Table order: adequate samples first (default rate descending), small samples last |
+
+### analytics.vw_pbi_history_threshold
+One row per history dimension: the first ordered band (`sort_order` ≥ 2) with lift ≥ 1.25 and ≥ 1,000 applications (D-007). Input for the single history rule of the what-if (9.4c).
+| Column | Description |
+|---|---|
+| `area` | Feature area |
+| `dimension` | Banded feature |
+| `has_threshold` | `Yes` = a band reaches lift 1.25 |
+| `threshold_segment` | First band reaching it, or "No band reaches lift 1.25" |
+| `threshold_lift` | Lift of that band |
+| `max_lift` | Highest lift among ordered bands with ≥ 1,000 applications |
+| `applications_hit` | Applications in the threshold band and above (what a rule at that band would reject) |
+| `defaults_hit` | Defaults among them |

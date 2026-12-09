@@ -179,6 +179,10 @@ Only the last application per contract (`flag_last_appl_per_contract` = Y) is co
 Instalment payment rows are combined per instalment before any customer feature: an instalment is late if its *last* payment came after the due day, and underpaid if the sum of its payments is below the instalment amount. POS, card and instalment features are stored in three tables (one per source) with the same "No history" rule as bureau. Card utilisation uses only months with a limit > 0 and counts negative balances as 0.
 *Why:* one instalment is often paid in several rows, so a row-level check would mark split payments as underpaid; one table per source keeps "no POS history" and "no card" distinguishable and keeps each build log readable.
 
+**D-045 · Credit-history segments**
+Customer features are grouped into fixed business bands, defined once in `analytics.vw_pbi_customer_history`, with "No history" and "measure does not apply" as separate categories. Their risk view (`vw_pbi_history_segment_risk`) is separate from the v1 segment view, so v1 figures and the monthly report's top segments do not change. The what-if gets one history rule, chosen from `vw_pbi_history_threshold` (first band with lift ≥ 1.25 and ≥ 1,000 applications).
+*Why:* most customers sit at 0 for these measures, so deciles would collapse (as with credit-to-goods, D-025); keeping v2 separate makes the comparison with v1 explicit and easy to roll back; choosing the rule from data keeps it explainable.
+
 ## Repository
 
 **D-017 · Language**
