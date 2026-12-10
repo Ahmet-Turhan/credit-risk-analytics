@@ -217,11 +217,35 @@ class Deck:
                    Inches(4.3), Inches(3.3), Inches(3.6), Inches(3.6), labels=True, hide_axis=True)
         self.bullets(s, nar["whatif"], Inches(8.2), Inches(1.3), Inches(4.7), Inches(5.5), 13)
 
-        # 9 Recommendations
+        # 9 Credit history (v2)
+        s = self.slide(l["history"], "ai.vw_history_segment_risk · ai.vw_history_threshold · ai.vw_feature_build_status")
+        top = C.top_history(d)
+        self.chart(s, XL_CHART_TYPE.BAR_CLUSTERED, [f"{r['dimension']}: {r['segment']}" for r in reversed(top)],
+                   {l["lift"]: [r["lift"] for r in reversed(top)]}, Inches(0.5), Inches(1.3), Inches(7.4), Inches(3.2),
+                   labels=True, label_unit="ratio", hide_axis=True)
+        head, body = C.grid(d, "history_segment_risk", top, ["dimension", "segment", "applications", "default_rate",
+                                                             "lift"], lang)
+        self.table(s, head, body, Inches(0.5), Inches(4.7), Inches(7.4), size=10)
+        self.bullets(s, nar["history"], Inches(8.2), Inches(1.3), Inches(4.7), Inches(5.5), 13,
+                     hyp=nar["hypotheses"].get("history"))
+
+        # 10 What-if: refusal limit (v2)
+        s = self.slide(l["whatif_refusals"], "ai.usp_whatif_policy")
+        head, body = C.refusal_grid(d, lang)
+        self.table(s, head, body, Inches(0.5), Inches(1.3), Inches(7.4), size=11)
+        alone = [r for r in C.refusal_rows(d) if r["max_credit_to_goods"] is None]   # refusal rule only
+        cats = [C.display(r["max_prev_refusals_2y"], "count", lang) for r in alone]
+        for i, c in enumerate(["approval_rate", "approved_default_rate"]):
+            self.chart(s, XL_CHART_TYPE.COLUMN_CLUSTERED, cats, {l["cols"][c]: [r[c] for r in alone]},
+                       Inches(0.5 + i * 3.8), Inches(3.6), Inches(3.6), Inches(3.3), labels=True, hide_axis=True)
+        self.bullets(s, nar["whatif_refusals"], Inches(8.2), Inches(1.3), Inches(4.7), Inches(5.5), 13,
+                     hyp=nar["hypotheses"].get("whatif_refusals"))
+
+        # 11 Recommendations
         s = self.slide(l["recommendations"], "facts.json")
         self.bullets(s, nar["recommendations"], Inches(0.6), Inches(1.3), Inches(12), Inches(5.5), 17)
 
-        # 10 Method
+        # 12 Method
         s = self.slide(l["method"], "docs/simulation.md · DATA_DICTIONARY.md")
         self.bullets(s, l["method_lines"], Inches(0.6), Inches(1.3), Inches(12), Inches(5.5), 13)
         return self.prs

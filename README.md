@@ -1,6 +1,6 @@
 # Credit Risk Analytics
 
-End-to-end credit risk analysis on the **Home Credit Default Risk** dataset: a monthly load pipeline into SQL Server, a star-schema analytics layer, a Power BI report, and an AI layer where Claude writes the monthly review, but every number comes from SQL and is verified before a report is produced.
+End-to-end credit risk analysis on the **Home Credit Default Risk** dataset: a monthly load pipeline into SQL Server, a star-schema analytics layer, customer credit-history features from six further tables (~58M rows), a Power BI report, and an AI layer where Claude writes the monthly review, but every number comes from SQL and is verified before a report is produced.
 
 **Stack:** Python 3.13 (pandas, pyodbc, openpyxl, python-pptx, python-docx) · SQL Server 2025 · Power BI (PBIP / TMDL) · Claude Code · Windows Task Scheduler
 
@@ -11,6 +11,7 @@ End-to-end credit risk analysis on the **Home Credit Default Risk** dataset: a m
 - Which affordability ratio has a real risk threshold?
 - Which months are anomalous, and is the cause a change in the application mix or weaker borrowers?
 - What happens to approvals and defaults if a policy limit is applied (what-if)?
+- Which parts of a customer's credit history (bureau credits, earlier applications, instalments, cards) signal risk?
 
 ## Key findings
 
@@ -22,6 +23,8 @@ Figures from the latest run (24 simulated months, 307,511 applications, default 
 | Policy what-if | Rejecting credit-to-goods above 1.25 keeps 86.45% of applications, lowers the default rate from 8.07% to 7.43% and avoids 20.46% of defaults (5,080). |
 | Anomalies | 2026-03: revolving share 16.54% vs 9.33% reference (z = 29.2). 2026-08: default rate 8.83% vs 7.90%, driven by a tripled share of credit-to-goods > 1.25. Both are **mix effects**: the default rate *within* each segment did not change. |
 | Segments | Highest risk: Occupation = Low-skill Laborers, default rate 17.15% (lift 2.12). |
+| Credit history (v2) | Recent refusals rise steadily: lift 0.89 (none) · 1.24 · 1.49 · 1.76 (3+ in two years). Card utilisation above 70% (lift 1.85) and an overdue bureau credit (1.97) are the strongest signals. Applicants without a bureau record default more (1.25), applicants new to Home Credit less (0.74). |
+| Refusal rule | Allowing at most 2 refusals keeps 93.80% of applications and avoids 10.89% of defaults; with the credit-to-goods rule 81.24% and 28.99%. The two rules mostly hit different applicants. Each would also turn away many customers who repaid (e.g. 36,598 for credit-to-goods), so both are recommended as **manual review triggers**, not automatic rejection. |
 
 > Application dates are **simulated** (the source data has no dates), and the two anomalies are planted on purpose to test detection. See [docs/simulation.md](docs/simulation.md).
 
@@ -92,7 +95,7 @@ tests/        pytest suite (runs against a separate test database)
 
 Prerequisites: Windows, SQL Server (localhost), ODBC Driver 18, Python 3.13, Power BI Desktop, Microsoft Word (for PDF export).
 
-1. **Data.** Download `application_train.csv` from the [Kaggle competition page](https://www.kaggle.com/c/home-credit-default-risk/data) into `data/source/`. The data is not redistributed in this repository.
+1. **Data.** Download the competition files (`application_train.csv` and the six credit-history tables) from the [Kaggle competition page](https://www.kaggle.com/c/home-credit-default-risk/data) into `data/source/`. The data is not redistributed in this repository.
 2. **Environment.**
    ```powershell
    py -3.13 -m venv .venv
@@ -106,16 +109,17 @@ Prerequisites: Windows, SQL Server (localhost), ODBC Driver 18, Python 3.13, Pow
    .venv\Scripts\python.exe -m src.pipeline release-next
    .venv\Scripts\python.exe -m src.pipeline run
    ```
-5. **Reports.** `python -m src.reporting collect`, then `/monthly-review` in Claude Code, or `python -m src.reporting weekly --no-send` for the fixed-template summary.
-6. **Power BI.** Open `powerbi/CreditRisk.pbip` and refresh.
-7. **Tests.** `.venv\Scripts\python.exe -m pytest` (uses `CreditRiskDW_test`).
+5. **Credit history (v2).** `.venv\Scripts\python.exe -m src.history load` (BULK INSERT into `CreditRiskDW_raw`, ~15 min), then `python -m src.history features`. The SQL Server service account needs read access to `data/source`. Later pipeline runs rebuild the features automatically.
+6. **Reports.** `python -m src.reporting collect`, then `/monthly-review` in Claude Code, or `python -m src.reporting weekly --no-send` for the fixed-template summary.
+7. **Power BI.** Open `powerbi/CreditRisk.pbip` and refresh.
+8. **Tests.** `.venv\Scripts\python.exe -m pytest` (uses `CreditRiskDW_test`).
 
 Secrets (the read-only SQL login, the Gmail app password) are stored only in Windows Credential Manager via `tools\set_secret.ps1`. Mail recipients come from a local, git-ignored allowlist.
 
 ## Simplifications
 
 - Application dates are simulated; the outcome (`TARGET`) is known at load time, whereas in reality it is known months later.
-- Only the main application table is used so far; bureau and previous-application tables are a planned extension.
+- The credit-history tables are a one-time snapshot (they have no calendar dates); features use only information dated before the application, and only applications already loaded are visible.
 
 ## How I built it
 
@@ -143,14 +147,15 @@ Note: the earliest commit messages are in Turkish; the repository switched to En
 - SQL Server foundation: layered schema, numbered re-runnable scripts with checksum tracking and automatic backups.
 - 24-month simulation and an idempotent, reversible monthly load pipeline with quarantine and data-quality checks.
 - Analytics layer: star schema, fixed ratio bands, monthly anomaly detection.
-- Power BI report (6 pages, generated from code as PBIP).
+- Power BI report (9 pages, generated from code as PBIP).
 - AI layer: read-only `ai` schema, what-if procedure, `facts.json` + verified pptx / docx / xlsx reports, Claude Code skills.
 - Automation: alert mails, weekly fixed-template summary, scheduled monthly AI review (Gmail draft only).
 - Repository hygiene: secret scan hooks, decision log, tests (pytest, separate test database).
 
+- v2 credit history: six tables (~58M rows) bulk-loaded into a separate raw database, customer features (bureau, earlier applications, instalments, POS, cards), fixed bands, history segment risk, a refusal rule in the what-if, two Power BI pages and a report section.
+
 **Planned**
-- Add the remaining Home Credit tables (bureau, previous applications, installments) aggregated per applicant.
-- Extend segment and threshold analysis with the new behavioural features.
+- v2 wrap-up: load-speed review, extra tests, merge and release.
 
 Design decisions are recorded in [docs/DECISIONS.md](docs/DECISIONS.md).
 

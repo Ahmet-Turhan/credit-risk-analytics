@@ -122,6 +122,16 @@ class Report:
                                                                    "approved_default_rate", "share_of_defaults_avoided"], lang)
         self.table(head, body); self.source("ai.usp_whatif_policy")
 
+        self.doc.add_heading(l["history"], 1); self.bullets(nar["history"], nar["hypotheses"].get("history"))
+        head, body = C.grid(d, "history_segment_risk", C.top_history(d), ["area", "dimension", "segment",
+                                                                          "applications", "default_rate", "lift"], lang)
+        self.table(head, body); self.source("ai.vw_history_segment_risk · ai.vw_history_threshold")
+
+        self.doc.add_heading(l["whatif_refusals"], 1)
+        self.bullets(nar["whatif_refusals"], nar["hypotheses"].get("whatif_refusals"))
+        head, body = C.refusal_grid(d, lang)
+        self.table(head, body); self.source("ai.usp_whatif_policy")
+
         self.doc.add_heading(l["recommendations"], 1); self.bullets(nar["recommendations"])
         self.doc.add_heading(l["method"], 1); self.bullets(l["method_lines"])
         return self.doc

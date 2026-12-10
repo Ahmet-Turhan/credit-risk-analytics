@@ -24,6 +24,9 @@ SHEETS = [  # (sheet, table, title)
     ("Thresholds", "ratio_bands", "Fixed ratio bands; threshold = first band with lift ≥ 1.25"),
     ("Products", "product_compare", "Cash vs revolving loans"),
     ("What-If", "whatif_ctg125", "Policy scenario: reject credit-to-goods > 1.25 (ai.usp_whatif_policy)"),
+    ("Credit History", "history_segment_risk", "Credit-history bands: default rate and lift (fixed bands)"),
+    ("History Thresholds", "history_threshold", "First credit-history band with lift ≥ 1.25 (≥ 1,000 applications)"),
+    ("Feature Builds", "feature_build_status", "Credit-history feature builds (latest per feature set)"),
     ("Pipeline", "etl_status", "Pipeline runs"),
     ("Data Quality", "dq_summary", "Data quality checks"),
 ]
@@ -75,7 +78,7 @@ def build(data: dict, out_dir: Path | None = None) -> Path:
              "(read-only account claude_reader). No formulas: values are a snapshot.",
              "Rates are ratios of sums (never averages of rates). Minimum group size 1,000 applications.",
              *data["notes"],
-             "Sheets: KPI Overview · " + " · ".join(s for s, _, _ in SHEETS)]
+             "Sheets: KPI Overview · " + " · ".join(s for s, _, _ in SHEETS) + " · What-If Refusals"]
     for i, line in enumerate(lines, 4):
         ws.cell(row=i, column=1, value=line).alignment = Alignment(wrap_text=True, vertical="top")
     ws.column_dimensions["A"].width = 120
@@ -96,6 +99,16 @@ def build(data: dict, out_dir: Path | None = None) -> Path:
         ws = wb.create_sheet(sheet)
         _title(ws, sheet, sub)
         _table(ws, key.replace("_", "").title()[:30], data["tables"][key])
+
+    # v2: refusal-limit scenarios (one row each, same columns) stacked into one table
+    keys = [k for k in sorted(data["tables"]) if k.startswith("whatifr_")]
+    if keys:
+        ws = wb.create_sheet("What-If Refusals")
+        _title(ws, "What-If Refusals", "Reject if refusals in the last 2 years > limit (alone and with credit-to-goods "
+                                       "> 1.25); rejected_non_defaults = good customers turned away")
+        first = data["tables"][keys[0]]
+        _table(ws, "WhatIfRefusals", {**first, "rows": [data["tables"][k]["rows"][0] for k in keys],
+                                      "query": " | ".join(data["tables"][k]["query"] for k in keys)})
 
     wb.save(tmp)
     problems = verify_xlsx(tmp, data)

@@ -4,7 +4,8 @@ This module fills the placeholders with the facts.json display values. A typed n
 narrative.json format:
 {"run_id": "...", "lang": "en",
  "sections": {"summary": ["... {kpi.default_rate} ..."], "kpi": [...], "segments": [...], "thresholds": [...],
-              "products": [...], "anomalies": [...], "whatif": [...], "recommendations": [...]},
+              "products": [...], "anomalies": [...], "whatif": [...],
+              "history": [...], "whatif_refusals": [...], "recommendations": [...]},
  "hypotheses": {"anomalies": ["..."], "thresholds": ["..."]}}   # unproven interpretations, per section;
                                                                   # printed with a "Hypothesis" label
 """
@@ -17,7 +18,8 @@ from pathlib import Path
 from .verify import METHOD_CONSTANTS, TOKEN, _norm
 
 PLACEHOLDER = re.compile(r"\{([a-z0-9_.]+)\}")
-SECTIONS = ("summary", "kpi", "segments", "thresholds", "products", "anomalies", "whatif", "recommendations")
+SECTIONS = ("summary", "kpi", "segments", "thresholds", "products", "anomalies", "whatif",
+            "history", "whatif_refusals", "recommendations")       # history, whatif_refusals: v2 (optional)
 
 
 class NarrativeError(Exception):

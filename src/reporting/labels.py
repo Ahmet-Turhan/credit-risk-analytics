@@ -6,6 +6,9 @@ L = {
         "thresholds": "Affordability thresholds", "products": "Cash vs revolving loans",
         "anomalies": "Monthly anomalies", "whatif": "What-if: credit-to-goods limit",
         "recommendations": "Recommendations", "method": "Method, assumptions & sources",
+        "history": "Credit history", "whatif_refusals": "What-if: refusal limit",
+        "hist_top5": "Riskiest credit-history bands by lift (≥ 1,000 applications)",
+        "ctg_limit": "Credit-to-goods limit", "none": "none",
         "hyp": "Hypothesis (not verified)", "source": "Source", "period": "Period", "run": "run_id",
         "applications": "Applications", "default_rate": "Default rate", "defaults": "Defaults",
         "total_credit": "Total credit", "dr_month": "Default rate by month", "lift": "Lift",
@@ -19,7 +22,9 @@ L = {
                  "max_credit_to_goods": "Limit", "approval_rate": "Approval rate",
                  "approved_default_rate": "Default rate (approved)",
                  "share_of_defaults_avoided": "Defaults avoided", "ratio": "Ratio", "band_label": "Band",
-                 "is_small_sample": "Small sample"},
+                 "is_small_sample": "Small sample", "area": "Area",
+                 "max_prev_refusals_2y": "Refusal limit", "defaults_avoided": "Defaults avoided (n)",
+                 "rejected_non_defaults": "Good customers turned away"},
         "method_lines": [
             "Data: Kaggle Home Credit application_train; application dates are simulated over two years "
             "with planted anomalies (docs/simulation.md).",
@@ -30,6 +35,10 @@ L = {
             "Anomaly: binomial z-score vs previous six unflagged months; flag above three.",
             "Annuity period is not documented in the source; annuity-to-income is used as a relative measure.",
             "Gender and family status are descriptive only and never used in recommendations.",
+            "Credit history: six Home Credit tables aggregated per customer; only information dated before the "
+            "application is used; bands are fixed; customers without records form a separate 'No history' group.",
+            "Policy rules are shown as automatic rejection; they are recommended as manual review triggers, "
+            "and the benefit of a review cannot be measured from this data.",
         ],
     },
     "tr": {
@@ -38,6 +47,9 @@ L = {
         "thresholds": "Ödeme gücü eşikleri", "products": "Nakit ve döner krediler",
         "anomalies": "Aylık anomaliler", "whatif": "Senaryo: kredi/mal fiyatı sınırı",
         "recommendations": "Öneriler", "method": "Yöntem, varsayımlar ve kaynaklar",
+        "history": "Kredi geçmişi", "whatif_refusals": "Senaryo: ret sınırı",
+        "hist_top5": "Lift'e göre en riskli kredi geçmişi bantları (≥ 1.000 başvuru)",
+        "ctg_limit": "Kredi/mal sınırı", "none": "yok",
         "hyp": "Hipotez (doğrulanmadı)", "source": "Kaynak", "period": "Dönem", "run": "run_id",
         "applications": "Başvuru", "default_rate": "Temerrüt oranı", "defaults": "Temerrüt",
         "total_credit": "Toplam kredi", "dr_month": "Aylık temerrüt oranı", "lift": "Lift",
@@ -51,7 +63,9 @@ L = {
                  "max_credit_to_goods": "Sınır", "approval_rate": "Onay oranı",
                  "approved_default_rate": "Temerrüt (onaylanan)",
                  "share_of_defaults_avoided": "Önlenen temerrüt", "ratio": "Oran", "band_label": "Bant",
-                 "is_small_sample": "Küçük örneklem"},
+                 "is_small_sample": "Küçük örneklem", "area": "Alan",
+                 "max_prev_refusals_2y": "Ret sınırı", "defaults_avoided": "Önlenen temerrüt (adet)",
+                 "rejected_non_defaults": "Geri çevrilen iyi müşteri"},
         "method_lines": [
             "Veri: Kaggle Home Credit application_train; başvuru tarihleri iki yıla simüle edildi, "
             "anomaliler bilerek yerleştirildi (docs/simulation.md).",
@@ -62,6 +76,10 @@ L = {
             "Anomali: işaretlenmemiş önceki altı aya göre binom z-skoru; üçün üstü işaretlenir.",
             "Taksit periyodu kaynakta belirtilmemiş; taksit/gelir göreli ölçü olarak kullanıldı.",
             "Cinsiyet ve aile durumu yalnızca tanımlayıcıdır, önerilerde kullanılmaz.",
+            "Kredi geçmişi: altı Home Credit tablosu müşteri bazında özetlendi; yalnızca başvurudan önceki bilgi "
+            "kullanıldı; bantlar sabit; kaydı olmayan müşteriler ayrı 'No history' grubunda.",
+            "Politika kuralları otomatik red olarak hesaplandı; manuel inceleme tetikleyicisi olarak önerilir, "
+            "incelemenin faydası bu veriden ölçülemez.",
         ],
     },
 }

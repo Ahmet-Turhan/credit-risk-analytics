@@ -43,5 +43,33 @@ def whatif_rows(data):
     return [rows_of(data, k)[0] for k in sorted(data["tables"]) if k.startswith("whatif_")]
 
 
+def top_history(data):
+    """v2: riskiest credit-history bands (risk_rank 1..5)."""
+    return sorted((r for r in rows_of(data, "history_segment_risk") if r["risk_rank"] is not None and r["risk_rank"] <= 5),
+                  key=lambda r: r["risk_rank"])
+
+
+def refusal_rows(data):
+    """v2: refusal limit alone (ref1..3), then combined with the v1 rule."""
+    keys = sorted(k for k in data["tables"] if k.startswith("whatifr_ref")) + \
+        [k for k in sorted(data["tables"]) if k.startswith("whatifr_") and not k.startswith("whatifr_ref")]
+    return [rows_of(data, k)[0] for k in keys]
+
+
+REFUSAL_COLS = ["max_prev_refusals_2y", "max_credit_to_goods", "approval_rate", "approved_default_rate",
+                "defaults_avoided", "rejected_non_defaults"]
+
+
+def refusal_grid(data, lang):
+    """Refusal scenario table: the credit-to-goods column is labelled explicitly and 'none' when the rule is off."""
+    rows = refusal_rows(data)
+    head, body = grid(data, "whatifr_ref2", rows, REFUSAL_COLS, lang)
+    head[1] = L[lang]["ctg_limit"]
+    for r, b in zip(rows, body):
+        if r["max_credit_to_goods"] is None:
+            b[1] = L[lang]["none"]
+    return head, body
+
+
 def sources(*views: str) -> str:
     return " · ".join(views)
