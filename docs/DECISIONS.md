@@ -103,7 +103,7 @@ Views for Claude and Excel live in their own `ai` schema.
 The `claude_reader` password is generated randomly and stored only in Windows Credential Manager; it is passed to SQL as a parameter. The what-if procedure accepts a `@max_credit_to_goods` limit.
 *Why:* nobody needs to know the password, and it never appears in files or logs.
 
-**D-014 · Zero-hallucination reporting**
+**D-014 · Verified reporting**
 Numbers in reports come from `facts.json` (each fact records its source view, query and run ID). The narrative uses `{fact_id}` placeholders; a linter rejects typed numbers, and `verify_numbers` checks every number in the finished pptx/docx/xlsx. Every slide and page cites its source.
 *Why:* an LLM can write the story, but it cannot change or invent a figure.
 

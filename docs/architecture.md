@@ -55,7 +55,7 @@ flowchart LR
 | `CreditRiskDW_raw` (v2) | Six credit-history tables as text (`raw`) and typed (`clean`) copies | Reloadable from the CSV files, never backed up; only the feature build reads it (D-041) |
 | `analytics.fact_customer_*` (v2) | Customer features per source, one row per application; "No history" kept separate | Rebuilt after each pipeline run; only information dated before the application (D-035, D-046) |
 
-## Zero-hallucination reporting
+## Verified reporting
 
 ```mermaid
 flowchart LR
