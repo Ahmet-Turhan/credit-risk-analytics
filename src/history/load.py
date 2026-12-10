@@ -6,6 +6,7 @@ Usage: .venv\\Scripts\\python.exe -m src.history load [table ...]
 from __future__ import annotations
 
 import hashlib
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -105,9 +106,12 @@ def load_table(name: str, source: Path = SOURCE, triggered_by: str = "manual") -
             raise ValueError(f"header mismatch: file {facts.header} vs raw.{name.lower()} {expected}")
 
         log.info("%s: BULK INSERT %s rows from %s", name, f"{facts.rows:,}", path.name)
+        t0 = time.perf_counter()
         rows_raw = rc.execute("EXEC raw.usp_bulk_insert ?, ?, ?", name.lower(), str(path),
                               "0x0d0a" if facts.crlf else "0x0a").fetchone()[0]
+        t1 = time.perf_counter()
         row = rc.execute(f"EXEC {TABLES[name]}").fetchone()
+        log.info("%s: timing bulk_insert %.1f s, raw to clean %.1f s", name, t1 - t0, time.perf_counter() - t1)
         res.counts = {"rows_file": facts.rows, "rows_raw": rows_raw, "rows_clean": row.rows_clean,
                       "rows_quarantined": row.rows_quarantined, "conversion_failures": row.conversion_failures}
         res.error = check_result(facts, rows_raw, res.counts, cfg["pipeline"]["max_quarantine_rate"])

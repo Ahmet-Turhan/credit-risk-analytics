@@ -51,3 +51,18 @@ def test_empty_inbox_builds_nothing(db, small_limits):
     (small_limits / "inbox").mkdir(exist_ok=True)
     assert cli.run() == 0
     assert _builds(db, start) == []
+
+
+def test_rollback_makes_features_not_current(db, small_limits):
+    """After a load is rolled back the fact table shrinks; the feature status must say so until the next build."""
+    _inbox_file(small_limits, make_rows(100, 1, "2026-01"), "applications_2026_01.csv")
+    _inbox_file(small_limits, make_rows(100, 101, "2026-02"), "applications_2026_02.csv")
+    assert cli.run() == 0
+    load_id = db.execute("SELECT MAX(load_id) FROM ops.load_file WHERE status = 'SUCCESS'").fetchone()[0]
+    db.execute("EXEC ops.usp_rollback_load @load_id = ?", load_id).fetchall()
+    status = dict(db.execute("SELECT feature_set, is_current FROM ai.vw_feature_build_status").fetchall())
+    assert set(status.values()) == {"No"}
+    # the rolled-back applications disappear from the history views (they join the fact table)
+    assert db.execute("SELECT COUNT(*) FROM analytics.vw_pbi_customer_history").fetchone()[0] == 100
+    assert cli.refresh_features("pytest") and \
+        set(dict(db.execute("SELECT feature_set, is_current FROM ai.vw_feature_build_status").fetchall()).values()) == {"Yes"}

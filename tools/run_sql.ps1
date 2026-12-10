@@ -60,7 +60,11 @@ function Get-Applied {
 function Test-DbExists { (Invoke-SqlQuery "SELECT CASE WHEN DB_ID('$Database') IS NULL THEN 0 ELSE 1 END;") -match '1' }
 
 $scripts = Get-ChildItem $sqlDir -Filter '*.sql' | Where-Object Name -match '^\d{3}_' | Sort-Object Name
-if ($Only) { $scripts = $scripts | Where-Object { $Only -contains $_.Name.Substring(0, 3) } }
+# '-File' passes "026,027" as one string; '-Command' turns 026 into the number 26 → split and pad to 3 digits
+if ($Only) {
+    $Only = @($Only | ForEach-Object { "$_" -split ',' } | ForEach-Object { $_.Trim().PadLeft(3, '0') } | Where-Object { $_ })
+    $scripts = $scripts | Where-Object { $Only -contains $_.Name.Substring(0, 3) }
+}
 if (-not $scripts) { Write-Log 'No scripts to run.'; exit 0 }
 
 $applied  = Get-Applied

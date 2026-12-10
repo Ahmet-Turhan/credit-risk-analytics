@@ -195,6 +195,10 @@ The what-if accepts `@max_prev_refusals_2y`: applications with more refused earl
 Reports and skills recommend policy rules (ratio limits, refusal limit) as triggers for manual review rather than automatic rejection. The what-if returns `rejected_non_defaults` (rejected applications that did not default), so a report can state the cost of automatic rejection and the review workload from SQL.
 *Why:* even the riskiest bands repay in most cases (e.g. 3+ refusals: about 86% did not default), so automatic rejection loses many good customers; how well a reviewer would separate them cannot be measured from this data, so no benefit of manual review is claimed.
 
+**D-049 · Columnstore kept for the raw history tables**
+Measured in 9.5 on 3M synthetic `bureau_balance` rows: with the clustered columnstore `raw` table, BULK INSERT took about 19 s and raw → clean about 18 s; with a heap about 10 s and 8 s, but the heap used 81 MB instead of 9 MB. The columnstore is kept, and the loader logs both phase timings.
+*Why:* the credit-history snapshot is loaded once (D-034), so a heap would save roughly seven minutes once while making the raw database several times larger.
+
 ## Repository
 
 **D-017 · Language**
