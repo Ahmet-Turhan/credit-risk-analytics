@@ -374,6 +374,8 @@ class Page:
             v["objects"]["labels"] = [{"properties": {"show": lit(True)}}]
         if title:
             v["visualContainerObjects"]["title"] = [{"properties": {"show": lit(True), "text": lit(title)}}]
+            # Desktop adds an automatic subtitle ("Lift, Default Rate, …" from the fields) → off
+            v["visualContainerObjects"]["subTitle"] = [{"properties": {"show": lit(False)}}]
         v = {k: val for k, val in v.items() if val != {}}   # drop empty blocks
         self.visuals.append({"$schema": VISUAL_SCHEMA, "name": name,
                              "position": {"x": x, "y": y, "z": self.z, "width": w, "height": h, "tabOrder": self.z},
