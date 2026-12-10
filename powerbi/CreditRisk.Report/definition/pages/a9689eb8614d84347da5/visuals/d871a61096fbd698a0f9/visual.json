@@ -93,6 +93,20 @@
                       "Entity": "What-If Grid"
                     }
                   },
+                  "Property": "Rejected Non Defaults"
+                }
+              },
+              "queryRef": "What-If Grid.Rejected Non Defaults",
+              "nativeQueryRef": "Rejected Non Defaults"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "What-If Grid"
+                    }
+                  },
                   "Property": "Share Of Defaults Avoided"
                 }
               },

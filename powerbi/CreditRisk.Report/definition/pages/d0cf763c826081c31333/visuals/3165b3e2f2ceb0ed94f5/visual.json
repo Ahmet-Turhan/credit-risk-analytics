@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Reject applications with more refused applications in the last 2 years than the limit · no earlier application = not applicable (D-047)",
+                    "value": "Applications with more refusals in the last 2 years than the limit are rejected · no earlier application = not applicable (D-047) · better used as a manual review trigger (D-048)",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#5B6577"

@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Reject applications with credit-to-goods above the limit · calculation in SQL (ai.fn_whatif_policy)",
+                    "value": "Applications with credit-to-goods above the limit are rejected · better used as a manual review trigger (D-048) · calculation in SQL (ai.fn_whatif_policy)",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#5B6577"

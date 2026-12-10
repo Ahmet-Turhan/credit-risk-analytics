@@ -101,6 +101,15 @@ table 'What-If Grid'
 
 		annotation SummarizationSetBy = Automatic
 
+	column 'Rejected Non Defaults'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 221fd1a5-e028-53ce-99c5-6c0fb60d7fad
+		summarizeBy: none
+		sourceColumn: rejected_non_defaults
+
+		annotation SummarizationSetBy = Automatic
+
 	column 'Share Of Defaults Avoided'
 		dataType: double
 		formatString: 0.00%
