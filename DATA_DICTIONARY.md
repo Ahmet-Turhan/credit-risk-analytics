@@ -276,7 +276,7 @@ Top 5 rows of `vw_pbi_segment_risk` by `risk_rank` (≥ 1,000 applications, Unkn
 | `ai.vw_dq_summary` | last 200 checks | with file and period |
 | `ai.vw_history_segment_risk` | area × dimension × band (~75) | = `analytics.vw_pbi_history_segment_risk` (v2) |
 | `ai.vw_history_threshold` | 1 row per history dimension (13) | = `analytics.vw_pbi_history_threshold` (v2) |
-| `ai.vw_feature_build_status` | 1 row per feature set | latest successful build; `is_current` = `Yes` if it covers every application in the fact table |
+| `ai.vw_feature_build_status` | 1 row per feature set | latest build (`last_status`, `last_error`, `last_triggered_by`) and latest successful one (counts); `is_current` = `Yes` if the latest build succeeded and covers every application in the fact table |
 | `ai.usp_whatif_policy` | 1 row | `@max_credit_to_income`, `@max_annuity_to_income`, `@max_credit_to_goods`, `@from_month`, `@to_month` → approval_rate, approved/rejected default rate, defaults_avoided, default_rate_improvement. Rejects rows with ratio **> limit**; rows with an empty ratio are not rejected by that rule (`rule_not_applicable`). |
 
 ### analytics.vw_pbi_whatif_grid

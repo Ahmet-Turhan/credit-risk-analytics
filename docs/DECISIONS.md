@@ -183,6 +183,10 @@ Instalment payment rows are combined per instalment before any customer feature:
 Customer features are grouped into fixed business bands, defined once in `analytics.vw_pbi_customer_history`, with "No history" and "measure does not apply" as separate categories. Their risk view (`vw_pbi_history_segment_risk`) is separate from the v1 segment view, so v1 figures and the monthly report's top segments do not change. The what-if gets one history rule, chosen from `vw_pbi_history_threshold` (first band with lift ≥ 1.25 and ≥ 1,000 applications).
 *Why:* most customers sit at 0 for these measures, so deciles would collapse (as with credit-to-goods, D-025); keeping v2 separate makes the comparison with v1 explicit and easy to roll back; choosing the rule from data keeps it explainable.
 
+**D-046 · Feature rebuild after loads**
+`python -m src.pipeline run` (and `build-analytics`) rebuilds every credit-history feature set once at the end, if at least one file loaded successfully (`[history] build_features_after_load`). A failed build does not undo or fail the load: it is logged in `ops.feature_build`, mailed as a warning (Mail B) and shown by `ai.vw_feature_build_status`; affected applications appear as "Not built" until the next successful build.
+*Why:* one rebuild per run instead of per file (~45 s each); the load result is already verified and committed, so a feature problem should be visible, not destructive.
+
 ## Repository
 
 **D-017 · Language**

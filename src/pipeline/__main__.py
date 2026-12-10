@@ -13,7 +13,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from src.common.config import path as cfg_path
+from src.common.config import path as cfg_path, settings
 from src.common.db import connect
 from . import files
 
@@ -34,6 +34,24 @@ def release_next() -> int:
     return 0
 
 
+def refresh_features(trigger: str) -> list:
+    """Rebuilds every credit-history feature set once (v2 9.4b, D-046). A failure never undoes the load:
+    it is logged in ops.feature_build, mailed as a warning (Mail B) and does not change the exit code."""
+    if not settings().get("history", {}).get("build_features_after_load", False):
+        return []
+    from src.history import features
+    from . import notify
+    try:
+        results = features.run(triggered_by=trigger)
+    except Exception as e:   # e.g. history database missing
+        results = [features.BuildResult("all", error=f"{type(e).__name__}: {e}")]
+    for r in results:
+        print(f"  features {r.feature_set:<20} {r.status:<8} {r.error or ''}")
+    if any(r.status != "SUCCESS" for r in results):
+        notify.alert_features(results)
+    return results
+
+
 def run() -> int:
     from .load import process_file
     # hidden files such as .gitkeep are skipped
@@ -47,6 +65,8 @@ def run() -> int:
     for r in results:
         print(f"  {r.status:<8} {r.file_name:<30} load_id={r.load_id} clean={r.rows_clean} "
               f"quarantined={r.rows_quarantined} {r.message[:120]}")
+    if any(r.status in ("SUCCESS", "WARNING") for r in results):
+        refresh_features("pipeline:run")
     return 1 if any(r.status == "FAILED" for r in results) else 0
 
 
@@ -90,6 +110,7 @@ def build_analytics() -> int:
             raise
         finally:
             conn.close()
+    refresh_features("pipeline:build-analytics")
     return 0
 
 

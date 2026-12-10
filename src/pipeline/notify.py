@@ -33,3 +33,21 @@ def alert(result) -> bool:
     except Exception as e:   # a notification never breaks a load
         log.error("Notification error: %s", e)
         return False
+
+
+def alert_features(results) -> bool:
+    """Feature build after a load failed (v2 9.4b). The load itself stays committed."""
+    bad = [r for r in results if r.status != "SUCCESS"]
+    try:
+        for r in bad:
+            log.warning("ALERT     features %s → %s %s", r.feature_set, r.status, r.error)
+        lines = ["The monthly load was committed, but rebuilding the credit-history features failed.",
+                 "Reports and Power BI show these customers as 'Not built' until the next successful build.", ""]
+        lines += [f"  - {r.feature_set}: {r.status} {r.error or ''}" for r in bad]
+        lines += ["", "Retry: python -m src.history features  ·  status: ai.vw_feature_build_status",
+                  "", "Automatic message from credit-risk-analytics (Mail B)."]
+        names = ", ".join(r.feature_set for r in bad)
+        return send_safe(f"WARNING: feature build failed ({names})", "\n".join(lines))
+    except Exception as e:   # a notification never breaks a load
+        log.error("Notification error: %s", e)
+        return False

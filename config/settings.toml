@@ -27,6 +27,9 @@ outlier_income_limit = 1000000     # above → is_outlier_income = 1 (p99.9 ≈ 
 zscore_warn = 2.0                  # monthly default rate |z| > 2 → WARNING
 anomaly_z_flag = 3.0               # anomaly flag |z| > 3 (D-028); excluded from the reference (D-029)
 
+[history]
+build_features_after_load = true   # rebuild the customer features after a successful pipeline run (v2 9.4b)
+
 [mail]
 # Mail B (Python SMTP). Sender address: config/mail.local.toml · password: Credential Manager ("gmail")
 enabled = true
