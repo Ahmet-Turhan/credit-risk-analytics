@@ -187,6 +187,10 @@ Customer features are grouped into fixed business bands, defined once in `analyt
 `python -m src.pipeline run` (and `build-analytics`) rebuilds every credit-history feature set once at the end, if at least one file loaded successfully (`[history] build_features_after_load`). A failed build does not undo or fail the load: it is logged in `ops.feature_build`, mailed as a warning (Mail B) and shown by `ai.vw_feature_build_status`; affected applications appear as "Not built" until the next successful build.
 *Why:* one rebuild per run instead of per file (~45 s each); the load result is already verified and committed, so a feature problem should be visible, not destructive.
 
+**D-047 · What-if refusal rule**
+The what-if accepts `@max_prev_refusals_2y`: applications with more refused earlier applications in the last two years than the limit are rejected; applicants without earlier applications are not applicable (never rejected by this rule). It was chosen from `vw_pbi_history_threshold` (evidence `reports/_evidence/20261209_1340_*`): bands rise steadily (lift 0.89 · 1.24 · 1.49 · 1.76 for 0 · 1 · 2 · 3+), it applies to about 95% of applicants and an integer limit is easy to explain. The function `ai.fn_whatif_policy` gained the parameter, so the procedure and both Power BI grids were recreated together (sql/034).
+*Why:* refusal share reaches a higher lift but is misleading for small denominators (one application, one refusal = 100%); card utilisation applies to only 28% of applicants.
+
 ## Repository
 
 **D-017 · Language**

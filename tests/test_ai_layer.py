@@ -57,3 +57,29 @@ def test_claude_reader_only_reads_ai(db, small_limits):
                     "EXEC analytics.usp_build_anomaly_monthly"):
             with pytest.raises(pyodbc.Error, match="permission was denied|denied"):
                 cur.execute(sql)
+
+
+def test_whatif_prev_refusals_rule(db, small_limits):
+    """v2 (sql/034): reject if refusals in the last 2 years > limit; no earlier application → not applicable."""
+    _load_month(small_limits)                              # ids 1..100; 1..30 defaults
+    db.execute("TRUNCATE TABLE analytics.fact_customer_prev")
+    db.execute("INSERT INTO analytics.fact_customer_prev (sk_id_curr, has_prev_application, prev_count, "
+               "prev_refused_count_2y) SELECT sk_id_curr, 1, 3, CASE WHEN sk_id_curr <= 20 THEN 3 "
+               "WHEN sk_id_curr <= 40 THEN 1 ELSE 0 END FROM analytics.fact_application WHERE sk_id_curr <= 90")
+    db.execute("INSERT INTO analytics.fact_customer_prev (sk_id_curr, has_prev_application) "
+               "SELECT sk_id_curr, 0 FROM analytics.fact_application WHERE sk_id_curr > 90")
+    row = db.execute("EXEC ai.usp_whatif_policy @max_prev_refusals_2y = 2").fetchone()
+    r = dict(zip([c[0] for c in db.description], row))
+    assert (r["rejected"], r["defaults_avoided"], r["rule_not_applicable"]) == (20, 20, 10)
+    row = db.execute("EXEC ai.usp_whatif_policy @max_prev_refusals_2y = 0").fetchone()
+    r = dict(zip([c[0] for c in db.description], row))
+    assert (r["rejected"], r["defaults_avoided"]) == (40, 30)
+    # combined with the v1 rule: rejected by either (1..30 by credit/goods, 1..20 by refusals)
+    row = db.execute("EXEC ai.usp_whatif_policy @max_credit_to_goods = 1.25, @max_prev_refusals_2y = 0").fetchone()
+    r = dict(zip([c[0] for c in db.description], row))
+    assert r["rejected"] == 40
+    with pytest.raises(pyodbc.Error, match="0 or more"):
+        db.execute("EXEC ai.usp_whatif_policy @max_prev_refusals_2y = -1").fetchall()
+    grid = db.execute("SELECT limit_label, rejected FROM analytics.vw_pbi_whatif_refusal_grid "
+                      "ORDER BY max_prev_refusals_2y").fetchall()
+    assert [tuple(g) for g in grid] == [("0", 40), ("1", 20), ("2", 20), ("3", 0), ("4", 0), ("5", 0)]
