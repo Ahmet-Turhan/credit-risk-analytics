@@ -464,7 +464,7 @@ def whatif_page(title: str, subtitle: str, grid: str, prefix: str, default: str)
         p.interactions.append({"source": limit_slicer, "target": curve, "type": "NoFilter"})
     p.visual("tableEx", (20, 500, 1240, 206),
              {"Values": [col(grid, c) for c in ("limit_label", "approval_rate", "approved_default_rate",
-                                               "rejected_default_rate", "defaults_avoided",
+                                               "rejected_default_rate", "defaults_avoided", "rejected_non_defaults",
                                                "share_of_defaults_avoided", "default_rate_improvement")]},
              title=f"Scenario grid (all loaded data; default selection {default})",
              sort=(col(grid, "limit_label"), "Ascending"))
@@ -536,7 +536,8 @@ def build_pages() -> list[Page]:
               {"Values": [col("Quarantine Summary", c) for c in ("file_name", "reason_code", "rows_quarantined")]},
               title="Quarantined rows by reason")
     p6 = whatif_page("What-If: Credit-to-Goods Limit",
-                     "Reject applications with credit-to-goods above the limit · calculation in SQL (ai.fn_whatif_policy)",
+                     "Applications with credit-to-goods above the limit are rejected · better used as a manual review trigger (D-048) · "
+                     "calculation in SQL (ai.fn_whatif_policy)",
                      "What-If Grid", "WI", "1.25")
 
     hist = ("Lift = band default rate / overall · bands fixed (D-045) · grey = fewer than 1,000 applications · "
@@ -556,8 +557,8 @@ def build_pages() -> list[Page]:
                   ("cc_utilisation_band", "Credit card utilisation (balance / limit)"),
                   ("cc_max_dpd_band", "Credit card: max days past due")])
     p9 = whatif_page("What-If: Refusal Limit",
-                     "Reject applications with more refused applications in the last 2 years than the limit · "
-                     "no earlier application = not applicable (D-047)",
+                     "Applications with more refusals in the last 2 years than the limit are rejected · "
+                     "no earlier application = not applicable (D-047) · better used as a manual review trigger (D-048)",
                      "What-If Refusal Grid", "WIR", "2")
     return [p1, p2, p3, p4, p5, p6, p7, p8, p9]
 

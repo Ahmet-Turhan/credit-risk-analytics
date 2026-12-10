@@ -277,7 +277,7 @@ Top 5 rows of `vw_pbi_segment_risk` by `risk_rank` (≥ 1,000 applications, Unkn
 | `ai.vw_history_segment_risk` | area × dimension × band (~75) | = `analytics.vw_pbi_history_segment_risk` (v2) |
 | `ai.vw_history_threshold` | 1 row per history dimension (13) | = `analytics.vw_pbi_history_threshold` (v2) |
 | `ai.vw_feature_build_status` | 1 row per feature set | latest build (`last_status`, `last_error`, `last_triggered_by`) and latest successful one (counts); `is_current` = `Yes` if the latest build succeeded and covers every application in the fact table |
-| `ai.usp_whatif_policy` | 1 row | `@max_credit_to_income`, `@max_annuity_to_income`, `@max_credit_to_goods`, `@max_prev_refusals_2y` (v2: refused earlier applications in the last two years; applicants without earlier applications are not applicable), `@from_month`, `@to_month` → approval_rate, approved/rejected default rate, defaults_avoided, default_rate_improvement. Rejects rows with ratio **> limit**; rows with an empty ratio are not rejected by that rule (`rule_not_applicable`). |
+| `ai.usp_whatif_policy` | 1 row | `@max_credit_to_income`, `@max_annuity_to_income`, `@max_credit_to_goods`, `@max_prev_refusals_2y` (v2: refused earlier applications in the last two years; applicants without earlier applications are not applicable), `@from_month`, `@to_month` → approval_rate, approved/rejected default rate, defaults_avoided, rejected_non_defaults, default_rate_improvement. Rejects rows with ratio **> limit**; rows with an empty ratio are not rejected by that rule (`rule_not_applicable`). |
 
 ### analytics.vw_pbi_whatif_grid
 What-If page: one row per credit-to-goods limit (1.00 … 1.50, step 0.05), all loaded data. Same calculation as `ai.usp_whatif_policy` (`ai.fn_whatif_policy`).
@@ -294,6 +294,7 @@ What-If page: one row per credit-to-goods limit (1.00 … 1.50, step 0.05), all 
 | `rejected` | Applications rejected by the rule |
 | `rejected_default_rate` | Default rate of rejected applications |
 | `defaults_avoided` | Defaults among rejected applications |
+| `rejected_non_defaults` | `rejected − defaults_avoided`: good customers an automatic rejection would lose (review workload if the rule is a manual review trigger, D-048) |
 | `share_of_defaults_avoided` | `defaults_avoided / defaults` |
 | `default_rate_improvement` | `baseline_default_rate − approved_default_rate` (percentage points) |
 | `rule_not_applicable` | Applications without goods price (revolving) – never rejected by this rule |
@@ -471,6 +472,7 @@ What-If (v2, D-047): one row per limit on refused earlier applications in the la
 | `rejected` | Applications rejected by the rule |
 | `rejected_default_rate` | Default rate of rejected applications |
 | `defaults_avoided` | Defaults among rejected applications |
+| `rejected_non_defaults` | `rejected − defaults_avoided`: good customers an automatic rejection would lose (review workload if the rule is a manual review trigger, D-048) |
 | `share_of_defaults_avoided` | `defaults_avoided / defaults` |
 | `default_rate_improvement` | `baseline_default_rate − approved_default_rate` (percentage points) |
 | `rule_not_applicable` | Applications without earlier applications (or without a built feature row) |

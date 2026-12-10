@@ -17,6 +17,11 @@ from .fmt import display
 REPORTS = ROOT / "reports"
 WHATIF_SCENARIOS = {f"ctg{k}": f"EXEC ai.usp_whatif_policy @max_credit_to_goods = {v}"
                     for k, v in [("115", "1.15"), ("120", "1.20"), ("125", "1.25"), ("130", "1.30")]}
+# v2 (D-047): refusal limit alone and together with the v1 rule; tables "whatifr_*" keep the v1 slide unchanged
+WHATIF_REFUSAL_SCENARIOS = {
+    **{f"ref{n}": f"EXEC ai.usp_whatif_policy @max_prev_refusals_2y = {n}" for n in (1, 2, 3)},
+    "ctg125_ref2": "EXEC ai.usp_whatif_policy @max_credit_to_goods = 1.25, @max_prev_refusals_2y = 2",
+}
 
 
 def unit_of(col: str) -> str:
@@ -34,6 +39,8 @@ def unit_of(col: str) -> str:
             or c.endswith(("_portfolio", "max_credit_to_income", "max_annuity_to_income", "max_credit_to_goods")):
         return "ratio"
     if c in ("applications", "defaults", "events", "approved", "rejected", "defaults_avoided", "rule_not_applicable",
+             "rejected_non_defaults", "max_prev_refusals_2y", "applications_hit", "defaults_hit",
+             "rows_customers", "rows_with_history",
              "rows_in_file", "rows_clean", "rows_quarantined", "months", "successful_loads", "risk_rank",
              "sort_order", "band_no", "run_id", "load_id"):
         return "count"
@@ -147,6 +154,41 @@ class Collector:
             for c, v in zip(cols, rows[0]):
                 if c not in ("from_month", "to_month"):
                     self.add(f"whatif.{key}.{c}", v, unit_of(c), "ai.usp_whatif_policy", sql)
+
+        for key, sql in WHATIF_REFUSAL_SCENARIOS.items():
+            cols, rows = self.table(f"whatifr_{key}", "ai.usp_whatif_policy", sql)
+            for c, v in zip(cols, rows[0]):
+                if c not in ("from_month", "to_month"):
+                    self.add(f"whatif.{key}.{c}", v, unit_of(c), "ai.usp_whatif_policy", sql)
+
+        # Credit history (v2): riskiest bands, "No history" per dimension, all refusal bands, thresholds
+        sql = "SELECT * FROM ai.vw_history_segment_risk ORDER BY area, dimension, sort_order"
+        cols, rows = self.table("history_segment_risk", "ai.vw_history_segment_risk", sql)
+        for r in rows:
+            d = dict(zip(cols, r))
+            if d["risk_rank"] is not None and d["risk_rank"] <= 5:
+                for c in ("area", "dimension", "segment", "applications", "default_rate", "lift"):
+                    self.add(f"hist.top{d['risk_rank']}.{c}", d[c], unit_of(c), "ai.vw_history_segment_risk", sql)
+            if d["segment"] == "No history":
+                for c in ("applications", "share_of_applications", "default_rate", "lift"):
+                    self.add(f"hist.nohist.{_slug(d['dimension'])}.{c}", d[c], unit_of(c),
+                             "ai.vw_history_segment_risk", sql)
+            if d["dimension"] == "Refusals (last 2 years)":
+                for c in ("applications", "default_rate", "lift"):
+                    self.add(f"hist.refusals.{_slug(d['segment'])}.{c}", d[c], unit_of(c),
+                             "ai.vw_history_segment_risk", sql)
+        sql = "SELECT * FROM ai.vw_history_threshold ORDER BY area, dimension"
+        cols, rows = self.table("history_threshold", "ai.vw_history_threshold", sql)
+        for r in rows:
+            d = dict(zip(cols, r))
+            for c in ("has_threshold", "threshold_segment", "threshold_lift", "max_lift"):
+                self.add(f"hist.thr.{_slug(d['dimension'])}.{c}", d[c], unit_of(c), "ai.vw_history_threshold", sql)
+        sql = ("SELECT COUNT(*) AS feature_sets, SUM(IIF(is_current = 'Yes', 1, 0)) AS feature_sets_current "
+               "FROM ai.vw_feature_build_status")
+        self.table("feature_build_status", "ai.vw_feature_build_status", "SELECT * FROM ai.vw_feature_build_status")
+        cols, rows = self.query(sql)
+        for c, v in zip(cols, rows[0]):
+            self.add(f"hist.{c}", v, "count", "ai.vw_feature_build_status", sql)
 
         # Pipeline and data quality
         self.table("etl_status", "ai.vw_etl_status", "SELECT * FROM ai.vw_etl_status ORDER BY run_id DESC")

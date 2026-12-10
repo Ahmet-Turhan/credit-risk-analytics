@@ -191,6 +191,10 @@ Customer features are grouped into fixed business bands, defined once in `analyt
 The what-if accepts `@max_prev_refusals_2y`: applications with more refused earlier applications in the last two years than the limit are rejected; applicants without earlier applications are not applicable (never rejected by this rule). It was chosen from `vw_pbi_history_threshold` (evidence `reports/_evidence/20261209_1340_*`): bands rise steadily (lift 0.89 · 1.24 · 1.49 · 1.76 for 0 · 1 · 2 · 3+), it applies to about 95% of applicants and an integer limit is easy to explain. The function `ai.fn_whatif_policy` gained the parameter, so the procedure and both Power BI grids were recreated together (sql/034).
 *Why:* refusal share reaches a higher lift but is misleading for small denominators (one application, one refusal = 100%); card utilisation applies to only 28% of applicants.
 
+**D-048 · Policy rules as manual review triggers**
+Reports and skills recommend policy rules (ratio limits, refusal limit) as triggers for manual review rather than automatic rejection. The what-if returns `rejected_non_defaults` (rejected applications that did not default), so a report can state the cost of automatic rejection and the review workload from SQL.
+*Why:* even the riskiest bands repay in most cases (e.g. 3+ refusals: about 86% did not default), so automatic rejection loses many good customers; how well a reviewer would separate them cannot be measured from this data, so no benefit of manual review is claimed.
+
 ## Repository
 
 **D-017 · Language**

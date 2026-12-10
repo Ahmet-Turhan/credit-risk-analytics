@@ -70,6 +70,12 @@ def test_collect_from_test_db(db, small_limits):
     assert data["facts"]["kpi.applications"]["value"] == 100
     assert data["facts"]["kpi.default_rate"]["display_en"] == "10.00%"
     assert data["facts"]["whatif.ctg125.applications"]["source_view"] == "ai.usp_whatif_policy"
+    # v2: refusal scenarios in their own tables (v1 what-if slide unchanged), history views and build status
+    assert "whatifr_ref2" in data["tables"] and not any(k.startswith("whatif_ref") for k in data["tables"])
+    f = data["facts"]
+    assert f["whatif.ref2.rejected_non_defaults"]["value"] == f["whatif.ref2.rejected"]["value"] -         f["whatif.ref2.defaults_avoided"]["value"]
+    assert f["hist.feature_sets"]["source_view"] == "ai.vw_feature_build_status"
+    assert "history_segment_risk" in data["tables"] and "history_threshold" in data["tables"]
     assert all(f["query"] and f["run_id"] == data["run_id"] for f in data["facts"].values())
 
 

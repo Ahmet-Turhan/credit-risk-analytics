@@ -71,9 +71,10 @@ def test_whatif_prev_refusals_rule(db, small_limits):
     row = db.execute("EXEC ai.usp_whatif_policy @max_prev_refusals_2y = 2").fetchone()
     r = dict(zip([c[0] for c in db.description], row))
     assert (r["rejected"], r["defaults_avoided"], r["rule_not_applicable"]) == (20, 20, 10)
+    assert r["rejected_non_defaults"] == 0                 # all 20 rejected defaulted
     row = db.execute("EXEC ai.usp_whatif_policy @max_prev_refusals_2y = 0").fetchone()
     r = dict(zip([c[0] for c in db.description], row))
-    assert (r["rejected"], r["defaults_avoided"]) == (40, 30)
+    assert (r["rejected"], r["defaults_avoided"], r["rejected_non_defaults"]) == (40, 30, 10)
     # combined with the v1 rule: rejected by either (1..30 by credit/goods, 1..20 by refusals)
     row = db.execute("EXEC ai.usp_whatif_policy @max_credit_to_goods = 1.25, @max_prev_refusals_2y = 0").fetchone()
     r = dict(zip([c[0] for c in db.description], row))
