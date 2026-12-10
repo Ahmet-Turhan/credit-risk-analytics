@@ -137,9 +137,18 @@ if ($Rebaseline) {
 $pending  = New-Object System.Collections.Generic.List[object]   # written later if the schema_version table does not exist yet
 $backedUp = $false
 
+# Checksums of the file with its own, LF and CRLF line endings: git checkouts (core.autocrlf) may rewrite
+# the line endings of an applied script without changing it (9.5)
+function Get-EolHashes([string]$path) {
+    $enc = New-Object System.Text.UTF8Encoding $false          # a BOM stays as the U+FEFF character
+    $lf = $enc.GetString([System.IO.File]::ReadAllBytes($path)) -replace "`r`n", "`n"
+    $variants = @($lf, ($lf -replace "`n", "`r`n")) | ForEach-Object { Get-Sha256 $enc.GetBytes($_) }
+    return @((Get-FileHash $path -Algorithm SHA256).Hash.ToLower()) + $variants
+}
+
 foreach ($s in $scripts) {
     $hash = (Get-FileHash $s.FullName -Algorithm SHA256).Hash.ToLower()
-    if ($applied.ContainsKey($s.Name) -and $applied[$s.Name] -eq $hash -and -not $Force) {
+    if ($applied.ContainsKey($s.Name) -and (Get-EolHashes $s.FullName) -contains $applied[$s.Name] -and -not $Force) {
         Write-Log "SKIPPED  $($s.Name) (already applied with the same checksum)"; continue
     }
     $state = if ($applied.ContainsKey($s.Name)) { 'CHANGED' } else { 'NEW' }
