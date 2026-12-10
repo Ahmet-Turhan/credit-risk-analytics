@@ -27,6 +27,11 @@ VISUAL_SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report
 PAGE_W, PAGE_H = 1280, 720
 
 # ---------------------------------------------------------------- model definition
+# Banded history features in analytics.vw_pbi_customer_history (<name>_band sorted by <name>_sort, sql/032)
+HISTORY_BANDS = ["bureau_active", "bureau_overdue_now", "bureau_worst_status", "bureau_dpd_share",
+                 "prev_refused_2y", "prev_refused_share", "prev_recency", "inst_late_share", "inst_underpaid_share",
+                 "inst_max_days_late", "pos_max_dpd", "cc_utilisation", "cc_max_dpd"]
+
 # (model table name, view, hidden columns, sort: {column: sort-by column})
 TABLES = [
     ("Applications", "vw_pbi_fact_application", "*", {}),
@@ -54,6 +59,12 @@ TABLES = [
     ("DQ Check Result", "vw_pbi_dq_check_result", set(), {}),
     ("Quarantine Summary", "vw_pbi_quarantine_summary", set(), {}),
     ("What-If Grid", "vw_pbi_whatif_grid", {"max_credit_to_goods"}, {"limit_label": "max_credit_to_goods"}),
+    # v2 (9.4d): banded credit-history features, 1:1 with Applications; each band sorted by its _sort column
+    ("Customer History", "vw_pbi_customer_history",
+     {"sk_id_curr", "is_default", *(f"{b}_sort" for b in HISTORY_BANDS)},
+     {f"{b}_band": f"{b}_sort" for b in HISTORY_BANDS}),
+    ("What-If Refusal Grid", "vw_pbi_whatif_refusal_grid", {"max_prev_refusals_2y"},
+     {"limit_label": "max_prev_refusals_2y"}),
 ]
 
 # (many-side table, column, one-side table, column)
@@ -72,9 +83,12 @@ RELATIONSHIPS = [
     ("Applications", "credit_to_goods_band", "Band Credit to Goods", "credit_to_goods_band"),
     ("Anomaly Monthly", "month_start", "Date", "date"),
     ("DQ Check Result", "run_id", "ETL Run Log", "run_id"),
+    ("Applications", "sk_id_curr", "Customer History", "sk_id_curr"),
 ]
 
 FMT_PCT, FMT_INT, FMT_DEC = "0.00%", "#,0", "0.00"
+# What-if scenario tables: (measure prefix, model table, default limit label)
+WHATIF_GRIDS = [("WI", "What-If Grid", "1.25"), ("WIR", "What-If Refusal Grid", "2")]
 # (name, DAX, format, folder) — rates are always DIVIDE(SUM, SUM) (D-006)
 MEASURES = [
     ("Total Applications", "COUNTROWS(Applications)", FMT_INT, "Core"),
@@ -95,8 +109,9 @@ MEASURES = [
     ("High Credit to Goods Share", "DIVIDE(CALCULATE([Total Applications], Applications[Credit To Goods Band] = 5), [Total Applications])", FMT_PCT, "Ratios"),
     ("Default Rate Cash", "CALCULATE([Default Rate], 'Contract Type'[Contract Type] = \"Cash loans\")", FMT_PCT, "Ratios"),
     ("Default Rate Revolving", "CALCULATE([Default Rate], 'Contract Type'[Contract Type] = \"Revolving loans\")", FMT_PCT, "Ratios"),
-    *[(f"WI {n}", f"VAR lim = SELECTEDVALUE('What-If Grid'[Limit Label], \"1.25\") RETURN "
-       f"CALCULATE(MAX('What-If Grid'[{c}]), 'What-If Grid'[Limit Label] = lim)", FMT_PCT, "What-If")
+    *[(f"{prefix} {n}", f"VAR lim = SELECTEDVALUE('{grid}'[Limit Label], \"{default}\") RETURN "
+       f"CALCULATE(MAX('{grid}'[{c}]), '{grid}'[Limit Label] = lim)", FMT_PCT, "What-If")
+      for prefix, grid, default in WHATIF_GRIDS
       for n, c in [("Approval Rate", "Approval Rate"), ("Approved Default Rate", "Approved Default Rate"),
                    ("Baseline Default Rate", "Baseline Default Rate"),
                    ("Share of Defaults Avoided", "Share Of Defaults Avoided")]],
@@ -115,10 +130,8 @@ MEASURES = [
         ("Failed Runs", "[Failed Runs]", "#,0"),
         ("Rows Loaded", "[Rows Loaded] + 0", "#,0"),
         ("Rows Quarantined", "[Rows Quarantined] + 0", "#,0"),
-        ("WI Approval Rate", "[WI Approval Rate]", "0.00%"),
-        ("WI Approved Default Rate", "[WI Approved Default Rate]", "0.00%"),
-        ("WI Baseline Default Rate", "[WI Baseline Default Rate]", "0.00%"),
-        ("WI Share of Defaults Avoided", "[WI Share of Defaults Avoided]", "0.00%"),
+        *[(f"{prefix} {n}", f"[{prefix} {n}]", "0.00%") for prefix, *_ in WHATIF_GRIDS
+          for n in ("Approval Rate", "Approved Default Rate", "Baseline Default Rate", "Share of Defaults Avoided")],
     ]]],
     ("Failed Runs", "CALCULATE([Runs], 'ETL Run Log'[Status] = \"FAILED\") + 0", FMT_INT, "DQ"),
     # Only loads that are still current (rolled-back ones excluded, 022)
@@ -415,6 +428,49 @@ class Page:
                                             "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}]}}]})
 
 
+    def band_lift(self, pos, column, title):
+        """Lift per history band in band order (No history first); small samples grey (D-007)."""
+        color = {"expr": {"Measure": {"Expression": {"SourceRef": {"Entity": "_Measures"}}, "Property": "Bar Color"}}}
+        self.visual("clusteredColumnChart", pos,
+                    {"Category": [col("Customer History", column)], "Y": [meas("Lift")],
+                     "Tooltips": [meas("Default Rate"), meas("Total Applications"), meas("Small Sample")]},
+                    title=title, sort=(col("Customer History", column), "Ascending"), labels=True,
+                    objects={"valueAxis": [{"properties": {"start": lit(0)}}],
+                             "dataPoint": [{"properties": {"fill": {"solid": {"color": color}}},
+                                            "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}]}}]})
+
+    def band_grid(self, charts):
+        """Two rows of three band charts."""
+        for i, (column, title) in enumerate(charts):
+            self.band_lift((20 + (i % 3) * 420, self.CONTENT_Y + (i // 3) * 318, 400, 302), column, title)
+
+
+def whatif_page(title: str, subtitle: str, grid: str, prefix: str, default: str) -> Page:
+    """What-if page: limit slicer, 4 cards, two curves over all limits, scenario table (one calculation: ai.fn_whatif_policy)."""
+    p = Page(title, subtitle, slicer=False)
+    limit_slicer = p.visual("slicer", (820, 6, 200, 64), {"Values": [col(grid, "limit_label")]},
+              objects={"data": [{"properties": {"mode": lit("Dropdown")}}],
+                       "selection": [{"properties": {"singleSelect": lit(True)}}]})
+    p.cards([f"{prefix} Approval Rate", f"{prefix} Approved Default Rate", f"{prefix} Baseline Default Rate",
+             f"{prefix} Share of Defaults Avoided"])
+    for i, (m, ttl) in enumerate([(f"{prefix} Approval Rate", "Approval rate by limit"),
+                                  (f"{prefix} Approved Default Rate", "Default rate of approved applications by limit")]):
+        curve = p.visual("lineChart", (20 + i * 630, 204, 610, 280),
+                  {"Category": [col(grid, "limit_label")], "Y": [meas(m)]}, title=ttl, labels=True,
+                  sort=(col(grid, "limit_label"), "Ascending"),
+                  objects={"valueAxis": [{"properties": {"start": lit(0)}}],
+                           "lineStyles": [{"properties": {"lineChartType": lit("linear")}}]})
+        # The curve shows every limit; the limit selection only changes the cards and the table
+        p.interactions.append({"source": limit_slicer, "target": curve, "type": "NoFilter"})
+    p.visual("tableEx", (20, 500, 1240, 206),
+             {"Values": [col(grid, c) for c in ("limit_label", "approval_rate", "approved_default_rate",
+                                               "rejected_default_rate", "defaults_avoided",
+                                               "share_of_defaults_avoided", "default_rate_improvement")]},
+             title=f"Scenario grid (all loaded data; default selection {default})",
+             sort=(col(grid, "limit_label"), "Ascending"))
+    return p
+
+
 def build_pages() -> list[Page]:
     src = "Source: CreditRiskDW analytics.vw_pbi_* · simulated application dates (docs/simulation.md)"
     Y = Page.CONTENT_Y
@@ -479,29 +535,31 @@ def build_pages() -> list[Page]:
     p5.visual("tableEx", (840, 476, 420, 230),
               {"Values": [col("Quarantine Summary", c) for c in ("file_name", "reason_code", "rows_quarantined")]},
               title="Quarantined rows by reason")
-    p6 = Page("What-If: Credit-to-Goods Limit",
-              "Reject applications with credit-to-goods above the limit · calculation in SQL (ai.fn_whatif_policy)",
-              slicer=False)
-    limit_slicer = p6.visual("slicer", (820, 6, 200, 64), {"Values": [col("What-If Grid", "limit_label")]},
-              objects={"data": [{"properties": {"mode": lit("Dropdown")}}],
-                       "selection": [{"properties": {"singleSelect": lit(True)}}]})
-    p6.cards(["WI Approval Rate", "WI Approved Default Rate", "WI Baseline Default Rate", "WI Share of Defaults Avoided"])
-    for i, (m, ttl) in enumerate([("WI Approval Rate", "Approval rate by limit"),
-                                  ("WI Approved Default Rate", "Default rate of approved applications by limit")]):
-        curve = p6.visual("lineChart", (20 + i * 630, 204, 610, 280),
-                  {"Category": [col("What-If Grid", "limit_label")], "Y": [meas(m)]}, title=ttl, labels=True,
-                  sort=(col("What-If Grid", "limit_label"), "Ascending"),
-                  objects={"valueAxis": [{"properties": {"start": lit(0)}}],
-                           "lineStyles": [{"properties": {"lineChartType": lit("linear")}}]})
-        # The curve shows every limit; the limit selection only changes the cards and the table
-        p6.interactions.append({"source": limit_slicer, "target": curve, "type": "NoFilter"})
-    p6.visual("tableEx", (20, 500, 1240, 206),
-              {"Values": [col("What-If Grid", c) for c in ("limit_label", "approval_rate", "approved_default_rate",
-                                                          "rejected_default_rate", "defaults_avoided",
-                                                          "share_of_defaults_avoided", "default_rate_improvement")]},
-              title="Scenario grid (all loaded data; default selection 1.25)",
-              sort=(col("What-If Grid", "limit_label"), "Ascending"))
-    return [p1, p2, p3, p4, p5, p6]
+    p6 = whatif_page("What-If: Credit-to-Goods Limit",
+                     "Reject applications with credit-to-goods above the limit · calculation in SQL (ai.fn_whatif_policy)",
+                     "What-If Grid", "WI", "1.25")
+
+    hist = ("Lift = band default rate / overall · bands fixed (D-045) · grey = fewer than 1,000 applications · "
+            "point-in-time features (D-035)")
+    p7 = Page("Credit History", hist)
+    p7.band_grid([("prev_refused_2y_band", "Refused applications in the last 2 years"),
+                  ("prev_refused_share_band", "Refused share of earlier applications"),
+                  ("prev_recency_band", "Time since the last earlier application"),
+                  ("bureau_active_band", "Active credits at other lenders (bureau)"),
+                  ("bureau_overdue_now_band", "Bureau credit overdue now"),
+                  ("bureau_dpd_share_band", "Bureau months with days past due")])
+    p8 = Page("Repayment Behaviour", hist)
+    p8.band_grid([("inst_late_share_band", "Late instalments (share of paid)"),
+                  ("inst_max_days_late_band", "Largest instalment delay (days)"),
+                  ("inst_underpaid_share_band", "Underpaid instalments (share of paid)"),
+                  ("pos_max_dpd_band", "POS / cash loans: max days past due"),
+                  ("cc_utilisation_band", "Credit card utilisation (balance / limit)"),
+                  ("cc_max_dpd_band", "Credit card: max days past due")])
+    p9 = whatif_page("What-If: Refusal Limit",
+                     "Reject applications with more refused applications in the last 2 years than the limit · "
+                     "no earlier application = not applicable (D-047)",
+                     "What-If Refusal Grid", "WIR", "2")
+    return [p1, p2, p3, p4, p5, p6, p7, p8, p9]
 
 
 def write_report(pages: list[Page]) -> None:

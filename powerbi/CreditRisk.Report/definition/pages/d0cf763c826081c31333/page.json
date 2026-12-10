@@ -1,0 +1,20 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "d0cf763c826081c31333",
+  "displayName": "What-If: Refusal Limit",
+  "displayOption": "FitToPage",
+  "height": 720,
+  "width": 1280,
+  "visualInteractions": [
+    {
+      "source": "f05de9611a25f4ab7ed6",
+      "target": "88bd86c86b5eb1d21c9c",
+      "type": "NoFilter"
+    },
+    {
+      "source": "f05de9611a25f4ab7ed6",
+      "target": "75090a383ea641ac8828",
+      "type": "NoFilter"
+    }
+  ]
+}

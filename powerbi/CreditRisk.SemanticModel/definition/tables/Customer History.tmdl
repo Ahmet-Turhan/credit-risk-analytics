@@ -1,0 +1,289 @@
+table 'Customer History'
+	lineageTag: 021b5e5b-1c4e-576c-b1eb-d2da6876ce43
+
+	column 'Sk ID Curr'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 26eecc1a-b6fa-5fab-886f-3d1b4746bee7
+		summarizeBy: none
+		sourceColumn: sk_id_curr
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Is Default'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 9a70e647-48ce-5be4-8892-7a486fcdb722
+		summarizeBy: none
+		sourceColumn: is_default
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'History Source Count'
+		dataType: int64
+		formatString: #,0
+		lineageTag: dd794844-fe89-58e2-b831-517473f76dac
+		summarizeBy: none
+		sourceColumn: history_source_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Bureau Active Band'
+		dataType: string
+		sortByColumn: 'Bureau Active Sort'
+		lineageTag: 7ca67c8d-9ee9-57a7-b3f3-6eaf7d612d45
+		summarizeBy: none
+		sourceColumn: bureau_active_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Bureau Active Sort'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 7698ea84-6b9b-527a-a5d6-1fa33806cdd5
+		summarizeBy: none
+		sourceColumn: bureau_active_sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Bureau Overdue Now Band'
+		dataType: string
+		sortByColumn: 'Bureau Overdue Now Sort'
+		lineageTag: 5f44413a-08c4-57a5-b24f-6d4b1d0378e2
+		summarizeBy: none
+		sourceColumn: bureau_overdue_now_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Bureau Overdue Now Sort'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 9a1052dd-5f2b-57ab-8c50-c2bccae2f15a
+		summarizeBy: none
+		sourceColumn: bureau_overdue_now_sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Bureau Worst Status Band'
+		dataType: string
+		sortByColumn: 'Bureau Worst Status Sort'
+		lineageTag: 1f5d01b2-08da-5c22-8de8-b8e19739c9f6
+		summarizeBy: none
+		sourceColumn: bureau_worst_status_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Bureau Worst Status Sort'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 7a2bee3b-93c8-510a-8a33-efefc6a4a408
+		summarizeBy: none
+		sourceColumn: bureau_worst_status_sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Bureau Dpd Share Band'
+		dataType: string
+		sortByColumn: 'Bureau Dpd Share Sort'
+		lineageTag: 90788218-202f-5730-8f44-ac58fa1665e9
+		summarizeBy: none
+		sourceColumn: bureau_dpd_share_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Bureau Dpd Share Sort'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 93b7c89f-da99-5418-98a5-f9d86ead9701
+		summarizeBy: none
+		sourceColumn: bureau_dpd_share_sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Prev Refused 2y Band'
+		dataType: string
+		sortByColumn: 'Prev Refused 2y Sort'
+		lineageTag: bc61fd76-b1a3-5fcc-bbb9-1ca4be013eb2
+		summarizeBy: none
+		sourceColumn: prev_refused_2y_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Prev Refused 2y Sort'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 4ecec24a-fd34-521a-a83c-a00f50ec3e25
+		summarizeBy: none
+		sourceColumn: prev_refused_2y_sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Prev Refused Share Band'
+		dataType: string
+		sortByColumn: 'Prev Refused Share Sort'
+		lineageTag: 770de0f7-771f-519e-aad5-b90bb5eaf08a
+		summarizeBy: none
+		sourceColumn: prev_refused_share_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Prev Refused Share Sort'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: fc1d3a74-63f0-555e-9318-6a782ecb986c
+		summarizeBy: none
+		sourceColumn: prev_refused_share_sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Prev Recency Band'
+		dataType: string
+		sortByColumn: 'Prev Recency Sort'
+		lineageTag: d4b0108d-fc93-5f56-a826-fcb94c73a0da
+		summarizeBy: none
+		sourceColumn: prev_recency_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Prev Recency Sort'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 60aeeda8-ad89-5019-b9cd-85747d514324
+		summarizeBy: none
+		sourceColumn: prev_recency_sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Inst Late Share Band'
+		dataType: string
+		sortByColumn: 'Inst Late Share Sort'
+		lineageTag: 90ef4552-c141-5bbf-a63f-cdbce865b14f
+		summarizeBy: none
+		sourceColumn: inst_late_share_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Inst Late Share Sort'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 900bb362-6675-5858-80cb-997937ee4db6
+		summarizeBy: none
+		sourceColumn: inst_late_share_sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Inst Underpaid Share Band'
+		dataType: string
+		sortByColumn: 'Inst Underpaid Share Sort'
+		lineageTag: cab33574-1203-5d07-a190-2445b7fbc343
+		summarizeBy: none
+		sourceColumn: inst_underpaid_share_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Inst Underpaid Share Sort'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 470c6307-a292-5835-b5fe-47499cc7f990
+		summarizeBy: none
+		sourceColumn: inst_underpaid_share_sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Inst Max Days Late Band'
+		dataType: string
+		sortByColumn: 'Inst Max Days Late Sort'
+		lineageTag: b1b03cb5-6aab-5e8e-9dbb-dbf129f95f58
+		summarizeBy: none
+		sourceColumn: inst_max_days_late_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Inst Max Days Late Sort'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 57aa1f50-e98f-520c-bb66-7327398d810e
+		summarizeBy: none
+		sourceColumn: inst_max_days_late_sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Pos Max Dpd Band'
+		dataType: string
+		sortByColumn: 'Pos Max Dpd Sort'
+		lineageTag: e9d0f709-9359-52bb-b913-41df9b6afa34
+		summarizeBy: none
+		sourceColumn: pos_max_dpd_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Pos Max Dpd Sort'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 46f2317b-378a-56ba-8b27-fb8be13ab386
+		summarizeBy: none
+		sourceColumn: pos_max_dpd_sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Cc Utilisation Band'
+		dataType: string
+		sortByColumn: 'Cc Utilisation Sort'
+		lineageTag: e18d50e0-76a1-5e7e-9bbd-fc58b20dd55d
+		summarizeBy: none
+		sourceColumn: cc_utilisation_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Cc Utilisation Sort'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 397f82d7-c338-5aa1-90ef-c0d6ca12e473
+		summarizeBy: none
+		sourceColumn: cc_utilisation_sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Cc Max Dpd Band'
+		dataType: string
+		sortByColumn: 'Cc Max Dpd Sort'
+		lineageTag: 94304470-c3da-5541-b713-e9473ddb5726
+		summarizeBy: none
+		sourceColumn: cc_max_dpd_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Cc Max Dpd Sort'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 9bb6db8a-7397-5928-8706-ed65cef21cb0
+		summarizeBy: none
+		sourceColumn: cc_max_dpd_sort
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Customer History' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="analytics",Item="vw_pbi_customer_history"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

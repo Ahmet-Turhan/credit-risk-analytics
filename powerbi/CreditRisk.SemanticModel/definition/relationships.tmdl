@@ -53,3 +53,7 @@ relationship d00aeeef-4493-52e1-a100-fd07a09d0f47
 relationship 83c885aa-f8e0-5628-9b3f-789b82782773
 	fromColumn: 'DQ Check Result'.'Run ID'
 	toColumn: 'ETL Run Log'.'Run ID'
+
+relationship c98605c1-b22c-5e93-87b0-7c2883ab96dd
+	fromColumn: Applications.'Sk ID Curr'
+	toColumn: 'Customer History'.'Sk ID Curr'

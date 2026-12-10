@@ -1,0 +1,160 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "eade431e184b6471a365",
+  "position": {
+    "x": 20,
+    "y": 500,
+    "z": 10000,
+    "width": 1240,
+    "height": 206,
+    "tabOrder": 10000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "What-If Refusal Grid"
+                    }
+                  },
+                  "Property": "Limit Label"
+                }
+              },
+              "queryRef": "What-If Refusal Grid.Limit Label",
+              "nativeQueryRef": "Limit Label"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "What-If Refusal Grid"
+                    }
+                  },
+                  "Property": "Approval Rate"
+                }
+              },
+              "queryRef": "What-If Refusal Grid.Approval Rate",
+              "nativeQueryRef": "Approval Rate"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "What-If Refusal Grid"
+                    }
+                  },
+                  "Property": "Approved Default Rate"
+                }
+              },
+              "queryRef": "What-If Refusal Grid.Approved Default Rate",
+              "nativeQueryRef": "Approved Default Rate"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "What-If Refusal Grid"
+                    }
+                  },
+                  "Property": "Rejected Default Rate"
+                }
+              },
+              "queryRef": "What-If Refusal Grid.Rejected Default Rate",
+              "nativeQueryRef": "Rejected Default Rate"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "What-If Refusal Grid"
+                    }
+                  },
+                  "Property": "Defaults Avoided"
+                }
+              },
+              "queryRef": "What-If Refusal Grid.Defaults Avoided",
+              "nativeQueryRef": "Defaults Avoided"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "What-If Refusal Grid"
+                    }
+                  },
+                  "Property": "Share Of Defaults Avoided"
+                }
+              },
+              "queryRef": "What-If Refusal Grid.Share Of Defaults Avoided",
+              "nativeQueryRef": "Share Of Defaults Avoided"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "What-If Refusal Grid"
+                    }
+                  },
+                  "Property": "Default Rate Improvement"
+                }
+              },
+              "queryRef": "What-If Refusal Grid.Default Rate Improvement",
+              "nativeQueryRef": "Default Rate Improvement"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "What-If Refusal Grid"
+                  }
+                },
+                "Property": "Limit Label"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Scenario grid (all loaded data; default selection 2)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

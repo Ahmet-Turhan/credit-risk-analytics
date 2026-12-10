@@ -35,4 +35,6 @@ ref table 'ETL Run Log'
 ref table 'DQ Check Result'
 ref table 'Quarantine Summary'
 ref table 'What-If Grid'
+ref table 'Customer History'
+ref table 'What-If Refusal Grid'
 ref table _Measures

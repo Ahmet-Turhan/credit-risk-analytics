@@ -99,6 +99,26 @@ table _Measures
 		displayFolder: What-If
 		lineageTag: 3a9bdd56-9191-5ee5-8871-54f9c12a42a1
 
+	measure 'WIR Approval Rate' = VAR lim = SELECTEDVALUE('What-If Refusal Grid'[Limit Label], "2") RETURN CALCULATE(MAX('What-If Refusal Grid'[Approval Rate]), 'What-If Refusal Grid'[Limit Label] = lim)
+		formatString: 0.00%
+		displayFolder: What-If
+		lineageTag: 642f711c-0548-5a63-ab16-e58d31b9a207
+
+	measure 'WIR Approved Default Rate' = VAR lim = SELECTEDVALUE('What-If Refusal Grid'[Limit Label], "2") RETURN CALCULATE(MAX('What-If Refusal Grid'[Approved Default Rate]), 'What-If Refusal Grid'[Limit Label] = lim)
+		formatString: 0.00%
+		displayFolder: What-If
+		lineageTag: cbf6d6f8-5d73-54f3-affc-b262b4b95cf4
+
+	measure 'WIR Baseline Default Rate' = VAR lim = SELECTEDVALUE('What-If Refusal Grid'[Limit Label], "2") RETURN CALCULATE(MAX('What-If Refusal Grid'[Baseline Default Rate]), 'What-If Refusal Grid'[Limit Label] = lim)
+		formatString: 0.00%
+		displayFolder: What-If
+		lineageTag: 11798463-6ccf-5bed-a662-abdb61dc2320
+
+	measure 'WIR Share of Defaults Avoided' = VAR lim = SELECTEDVALUE('What-If Refusal Grid'[Limit Label], "2") RETURN CALCULATE(MAX('What-If Refusal Grid'[Share Of Defaults Avoided]), 'What-If Refusal Grid'[Limit Label] = lim)
+		formatString: 0.00%
+		displayFolder: What-If
+		lineageTag: e875c637-d340-523c-9c76-681def7511a0
+
 	measure Runs = COUNTROWS('ETL Run Log')
 		formatString: #,0
 		displayFolder: DQ
@@ -167,6 +187,22 @@ table _Measures
 	measure 'WI Share of Defaults Avoided Text' = FORMAT([WI Share of Defaults Avoided], "0.00%", "en-US")
 		displayFolder: Display
 		lineageTag: d8d8b2eb-f152-5388-93b0-e06f23257bea
+
+	measure 'WIR Approval Rate Text' = FORMAT([WIR Approval Rate], "0.00%", "en-US")
+		displayFolder: Display
+		lineageTag: 99e4d5e7-df11-5081-82c9-41ef10285fcf
+
+	measure 'WIR Approved Default Rate Text' = FORMAT([WIR Approved Default Rate], "0.00%", "en-US")
+		displayFolder: Display
+		lineageTag: 94b5ec6f-8b80-5a07-92ad-ea7234bdd62d
+
+	measure 'WIR Baseline Default Rate Text' = FORMAT([WIR Baseline Default Rate], "0.00%", "en-US")
+		displayFolder: Display
+		lineageTag: 5111e753-ae6c-50eb-9e31-2d81e123f1eb
+
+	measure 'WIR Share of Defaults Avoided Text' = FORMAT([WIR Share of Defaults Avoided], "0.00%", "en-US")
+		displayFolder: Display
+		lineageTag: e8c77bce-8608-59fd-adc5-fbfb69f803c8
 
 	measure 'Failed Runs' = CALCULATE([Runs], 'ETL Run Log'[Status] = "FAILED") + 0
 		formatString: #,0
